@@ -1,0 +1,444 @@
+import { useEffect, useState } from "react";
+import { ChatView } from "./components/ChatView";
+import { DevotionalView } from "./components/DevotionalView";
+import { HeaderShell } from "./components/HeaderShell";
+import { NavigationDrawer } from "./components/NavigationDrawer";
+import { ProfileSettingsView } from "./components/ProfileSettingsView";
+import type {
+  AppScreen,
+  ChatMessage,
+  ReadingSettings,
+  SavedReflection,
+  UserProfile,
+} from "./types";
+
+const STORAGE_KEYS = {
+  profile: "factos_profile_v1",
+  settings: "factos_settings_v1",
+  reflections: "factos_reflections_v1",
+  completed: "factos_completed_v1",
+  chat: "factos_chat_v1",
+};
+
+const DEFAULT_PROFILE: UserProfile = {
+  name: "Sofía Mendoza",
+  email: "equipo01@csanignacio.cl",
+  bio: "Lectura diaria de los Evangelios e historia del siglo I",
+  avatarUrl: "/src/assets/images/user_avatar_portrait_1797361169210.jpg",
+  isSignedIn: true,
+};
+
+const DEFAULT_SETTINGS: ReadingSettings = {
+  translation: "RVR1960",
+  dailyReminder: true,
+  reminderTime: "07:30",
+  showHistoricalNotes: true,
+  largeReadingFont: false,
+  includeScriptureRefs: true,
+};
+
+const DEFAULT_REFLECTIONS: SavedReflection[] = [
+  {
+    id: "ref-seed-1",
+    title: "Quietud en medio de la tormenta",
+    content:
+      "La escena de la barca en Galilea recuerda que el descanso interior no depende de que desaparezca el viento, sino de saber quién va en la popa.",
+    reference: "Marcos 4:37-40",
+    source: "personal",
+    translation: "RVR1960",
+    createdAt: "15 dic",
+  },
+  {
+    id: "ref-seed-2",
+    title: "Casas de basalto en Cafarnaún",
+    content:
+      "Los techos planos de ramas y barro sobre muros de piedra volcánica ayudan a entender cómo bajaron al paralítico frente a la multitud.",
+    reference: "Marcos 2:4",
+    source: "chat",
+    translation: "RVR1960",
+    createdAt: "14 dic",
+  },
+];
+
+function loadJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function formatShortTime(): string {
+  return new Date().toLocaleTimeString("es-ES", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatShortDate(): string {
+  return new Date().toLocaleDateString("es-ES", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
+export default function App() {
+  const [activeScreen, setActiveScreen] = useState<AppScreen>("profile");
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  const [profile, setProfile] = useState<UserProfile>(() =>
+    loadJson(STORAGE_KEYS.profile, DEFAULT_PROFILE)
+  );
+  const [settings, setSettings] = useState<ReadingSettings>(() =>
+    loadJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS)
+  );
+  const [reflections, setReflections] = useState<SavedReflection[]>(() =>
+    loadJson(STORAGE_KEYS.reflections, DEFAULT_REFLECTIONS)
+  );
+  const [completedIds, setCompletedIds] = useState<string[]>(() =>
+    loadJson(STORAGE_KEYS.completed, ["monte-bienaventuranzas"])
+  );
+  const [messages, setMessages] = useState<ChatMessage[]>(() =>
+    loadJson(STORAGE_KEYS.chat, [])
+  );
+
+  const [savedMessageIds, setSavedMessageIds] = useState<string[]>([]);
+  const [isSending, setIsSending] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(profile));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [profile]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEYS.settings,
+        JSON.stringify(settings)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [settings]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEYS.reflections,
+        JSON.stringify(reflections)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [reflections]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEYS.completed,
+        JSON.stringify(completedIds)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [completedIds]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.chat, JSON.stringify(messages));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [messages]);
+
+  const sendConversationToServer = async (nextMessages: ChatMessage[]) => {
+    setIsSending(true);
+    setChatError(null);
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: nextMessages.map((m) => ({
+            role: m.role,
+            content: m.content,
+          })),
+          translation: settings.translation,
+          includeHistoricalContext: settings.showHistoricalNotes,
+          includeReferences: settings.includeScriptureRefs,
+        }),
+      });
+
+      const payload = (await response.json()) as {
+        reply?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !payload.reply) {
+        throw new Error(
+          payload.error ||
+            "No fue posible obtener respuesta del servidor en este momento."
+        );
+      }
+
+      const assistantMsg: ChatMessage = {
+        id: `msg-${Date.now()}-assistant`,
+        role: "assistant",
+        content: payload.reply,
+        translation: settings.translation,
+        createdAt: formatShortTime(),
+      };
+
+      setMessages((prev) => [...prev, assistantMsg]);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Ocurrió un error al conectar con FactosdeJesús Chat.";
+      setChatError(msg);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleSendMessage = (content: string) => {
+    const userMsg: ChatMessage = {
+      id: `msg-${Date.now()}-user`,
+      role: "user",
+      content,
+      translation: settings.translation,
+      createdAt: formatShortTime(),
+    };
+    const updated = [...messages, userMsg];
+    setMessages(updated);
+    void sendConversationToServer(updated);
+  };
+
+  const handleRetryLast = () => {
+    if (messages.length === 0 || isSending) return;
+    void sendConversationToServer(messages);
+  };
+
+  const handleNewChat = () => {
+    setMessages([]);
+    setChatError(null);
+  };
+
+  const handleSaveChatToReflections = (message: ChatMessage) => {
+    if (savedMessageIds.includes(message.id)) return;
+    const firstSentence =
+      message.content.split(/[.!?\n]/)[0]?.trim().slice(0, 60) ||
+      "Apunte de FactosdeJesús Chat";
+    const newItem: SavedReflection = {
+      id: `ref-${Date.now()}`,
+      title: firstSentence,
+      content: message.content,
+      reference: "Consulta en Chat",
+      source: "chat",
+      translation: message.translation,
+      createdAt: formatShortDate(),
+    };
+    setReflections((prev) => [newItem, ...prev]);
+    setSavedMessageIds((prev) => [...prev, message.id]);
+  };
+
+  const handleAddReflection = (
+    title: string,
+    content: string,
+    reference: string
+  ) => {
+    const item: SavedReflection = {
+      id: `ref-${Date.now()}`,
+      title,
+      content,
+      reference,
+      source: "personal",
+      translation: settings.translation,
+      createdAt: formatShortDate(),
+    };
+    setReflections((prev) => [item, ...prev]);
+  };
+
+  const handleUpdateReflection = (
+    id: string,
+    title: string,
+    content: string
+  ) => {
+    setReflections((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, title, content } : item
+      )
+    );
+  };
+
+  const handleDeleteReflection = (id: string) => {
+    setReflections((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleToggleComplete = (devotionalId: string) => {
+    setCompletedIds((prev) =>
+      prev.includes(devotionalId)
+        ? prev.filter((id) => id !== devotionalId)
+        : [...prev, devotionalId]
+    );
+  };
+
+  const handleAskInChat = (prompt: string) => {
+    setActiveScreen("chat");
+    handleSendMessage(prompt);
+  };
+
+  const handleExportReflections = () => {
+    const lines = [
+      `# Archivo de reflexiones — FactosdeJesús`,
+      `Lector: ${profile.name} (${profile.email})`,
+      `Traducción preferida: ${settings.translation}`,
+      "",
+      ...reflections.flatMap((item) => [
+        `## ${item.title}`,
+        `${item.reference} · ${item.translation} · ${item.createdAt}`,
+        "",
+        item.content,
+        "",
+        "---",
+        "",
+      ]),
+    ];
+
+    const blob = new Blob([lines.join("\n")], {
+      type: "text/markdown;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "factosdejesus-reflexiones.md";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleResetDefaults = () => {
+    setSettings(DEFAULT_SETTINGS);
+  };
+
+  const handleSignOut = () => {
+    setIsDrawerOpen(false);
+    setProfile((prev) => ({ ...prev, isSignedIn: false }));
+  };
+
+  const handleSignIn = () => {
+    setProfile((prev) => ({ ...prev, isSignedIn: true }));
+    setActiveScreen("profile");
+  };
+
+  if (!profile.isSignedIn) {
+    return (
+      <div className="min-h-screen bg-[#FAF7F2] text-[#1F1A14] flex flex-col">
+        <header className="h-16 border-b border-[#E5DDD0] px-6 flex items-center justify-between max-w-6xl w-full mx-auto">
+          <span className="font-serif text-2xl font-semibold text-[#1F1A14]">
+            FactosdeJesús
+          </span>
+        </header>
+
+        <main className="flex-1 flex items-center justify-center p-6">
+          <div className="w-full max-w-md rounded-2xl bg-[#FDFBF7] border border-[#E5DDD0] p-8 text-center">
+            <p className="text-xs tracking-widest uppercase text-[#847868] font-medium">
+              Sesión cerrada
+            </p>
+            <h1 className="font-serif text-3xl font-semibold text-[#1F1A14] mt-2">
+              Hasta pronto, {profile.name.split(" ")[0]}
+            </h1>
+            <p className="text-sm leading-relaxed text-[#5C5246] mt-3">
+              Tus preferencias de lectura ({settings.translation}) y reflexiones
+              permanecen resguardadas en este dispositivo.
+            </p>
+
+            <button
+              type="button"
+              onClick={handleSignIn}
+              className="mt-7 w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-[#A67C2E] text-white hover:bg-[#805C1B] text-sm font-semibold transition-colors"
+            >
+              Volver a iniciar sesión
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FAF7F2] text-[#1F1A14] flex flex-col">
+      <HeaderShell
+        activeScreen={activeScreen}
+        onSelectScreen={setActiveScreen}
+        onOpenDrawer={() => setIsDrawerOpen(true)}
+        onNewChat={handleNewChat}
+      />
+
+      <NavigationDrawer
+        isOpen={isDrawerOpen}
+        onClose={() => setIsDrawerOpen(false)}
+        activeScreen={activeScreen}
+        onSelectScreen={setActiveScreen}
+        translation={settings.translation}
+        profile={profile}
+      />
+
+      <main className="flex-1">
+        {activeScreen === "chat" && (
+          <ChatView
+            messages={messages}
+            settings={settings}
+            isSending={isSending}
+            errorMessage={chatError}
+            onSendMessage={handleSendMessage}
+            onRetryLast={handleRetryLast}
+            onSaveToReflections={handleSaveChatToReflections}
+            savedMessageIds={savedMessageIds}
+            onOpenProfile={() => setActiveScreen("profile")}
+          />
+        )}
+
+        {activeScreen === "devotional" && (
+          <DevotionalView
+            settings={settings}
+            completedIds={completedIds}
+            onToggleComplete={handleToggleComplete}
+            reflections={reflections}
+            onAddReflection={handleAddReflection}
+            onUpdateReflection={handleUpdateReflection}
+            onDeleteReflection={handleDeleteReflection}
+            onAskInChat={handleAskInChat}
+            onOpenProfile={() => setActiveScreen("profile")}
+          />
+        )}
+
+        {activeScreen === "profile" && (
+          <ProfileSettingsView
+            profile={profile}
+            settings={settings}
+            completedIds={completedIds}
+            reflections={reflections}
+            onUpdateProfile={(next) =>
+              setProfile((prev) => ({ ...prev, ...next }))
+            }
+            onUpdateSettings={(next) =>
+              setSettings((prev) => ({ ...prev, ...next }))
+            }
+            onExportReflections={handleExportReflections}
+            onResetDefaults={handleResetDefaults}
+            onSignOut={handleSignOut}
+          />
+        )}
+      </main>
+    </div>
+  );
+}
