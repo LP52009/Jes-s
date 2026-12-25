@@ -3,6 +3,7 @@ import {
   BookOpen,
   ChevronRight,
   MessageSquareText,
+  QrCode,
   User,
   X,
 } from "lucide-react";
@@ -15,6 +16,7 @@ interface NavigationDrawerProps {
   onSelectScreen: (screen: AppScreen) => void;
   translation: BibleTranslation;
   profile: UserProfile;
+  onOpenQRModal: () => void;
 }
 
 const DRAWER_LINKS: Array<{
@@ -57,6 +59,7 @@ export function NavigationDrawer({
   onSelectScreen,
   translation,
   profile,
+  onOpenQRModal,
 }: NavigationDrawerProps) {
   const [avatarFailed, setAvatarFailed] = useState(false);
 
@@ -172,8 +175,8 @@ export function NavigationDrawer({
             })}
           </nav>
 
-          {/* Active Bible translation quick summary */}
-          <div className="mt-8 pt-6 border-t border-[#E5DDD0]">
+          {/* Active Bible translation quick summary & App QR trigger */}
+          <div className="mt-8 pt-6 border-t border-[#E5DDD0] space-y-2.5">
             <button
               type="button"
               onClick={() => handleNavigate("profile")}
@@ -188,6 +191,28 @@ export function NavigationDrawer({
               <span className="text-xs font-medium text-[#805C1B] whitespace-nowrap shrink-0">
                 Cambiar
               </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenQRModal();
+              }}
+              className="w-full px-3.5 py-3 rounded-xl bg-[#F5ECD8]/65 border border-[#DFC99B] hover:bg-[#F5ECD8] flex items-center justify-between gap-3 text-left transition-colors"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <QrCode className="w-4 h-4 text-[#805C1B] shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[#1F1A14] truncate">
+                    Instalar App / QR
+                  </p>
+                  <p className="text-xs text-[#5C5246] truncate">
+                    Abrir en tu celular como app
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#805C1B] shrink-0" />
             </button>
           </div>
         </div>

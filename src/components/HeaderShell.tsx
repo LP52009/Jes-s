@@ -1,11 +1,13 @@
 import { Menu } from "lucide-react";
 import type { AppScreen } from "../types";
+import { PWAInstallButton } from "./AppInstallModal";
 
 interface HeaderShellProps {
   activeScreen: AppScreen;
   onSelectScreen: (screen: AppScreen) => void;
   onOpenDrawer: () => void;
   onNewChat: () => void;
+  onOpenQRModal: () => void;
 }
 
 const NAV_ITEMS: Array<{ id: AppScreen; label: string }> = [
@@ -19,10 +21,11 @@ export function HeaderShell({
   onSelectScreen,
   onOpenDrawer,
   onNewChat,
+  onOpenQRModal,
 }: HeaderShellProps) {
   return (
     <header className="sticky top-0 z-30 h-16 bg-[#FAF7F2]/95 backdrop-blur-md border-b border-[#E5DDD0]">
-      <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
+      <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 sm:gap-8">
         {/* Zone 1: Drawer trigger + single-line Brand wordmark */}
         <div className="flex items-center gap-3 shrink-0">
           <button
@@ -73,8 +76,10 @@ export function HeaderShell({
           })}
         </nav>
 
-        {/* Zone 3: Single primary contextual action */}
-        <div className="flex items-center shrink-0">
+        {/* Zone 3: App / QR trigger + primary contextual action */}
+        <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton onOpenQRModal={onOpenQRModal} />
+
           {activeScreen === "chat" ? (
             <button
               type="button"

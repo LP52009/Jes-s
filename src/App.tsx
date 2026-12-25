@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AppInstallModal, OfflineIndicator } from "./components/AppInstallModal";
 import { ChatView } from "./components/ChatView";
 import { DevotionalView } from "./components/DevotionalView";
 import { HeaderShell } from "./components/HeaderShell";
@@ -87,6 +88,7 @@ function formatShortDate(): string {
 export default function App() {
   const [activeScreen, setActiveScreen] = useState<AppScreen>("profile");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isQRModalOpen, setIsQRModalOpen] = useState(false);
 
   const [profile, setProfile] = useState<UserProfile>(() =>
     loadJson(STORAGE_KEYS.profile, DEFAULT_PROFILE)
@@ -381,6 +383,7 @@ export default function App() {
         onSelectScreen={setActiveScreen}
         onOpenDrawer={() => setIsDrawerOpen(true)}
         onNewChat={handleNewChat}
+        onOpenQRModal={() => setIsQRModalOpen(true)}
       />
 
       <NavigationDrawer
@@ -390,6 +393,7 @@ export default function App() {
         onSelectScreen={setActiveScreen}
         translation={settings.translation}
         profile={profile}
+        onOpenQRModal={() => setIsQRModalOpen(true)}
       />
 
       <main className="flex-1">
@@ -439,6 +443,12 @@ export default function App() {
           />
         )}
       </main>
+
+      <AppInstallModal
+        isOpen={isQRModalOpen}
+        onClose={() => setIsQRModalOpen(false)}
+      />
+      <OfflineIndicator />
     </div>
   );
 }

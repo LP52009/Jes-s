@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { DEVOTIONALS, TRANSLATION_OPTIONS } from "../data/devotionals";
+import { AppQRPanel } from "./AppInstallModal";
 import type {
   BibleTranslation,
   ReadingSettings,
@@ -481,7 +482,18 @@ export function ProfileSettingsView({
           </div>
         </section>
 
-        {/* 4. Account Links */}
+        {/* 4. Mobile App & QR Code */}
+        <section aria-labelledby="app-qr-heading">
+          <h2
+            id="app-qr-heading"
+            className="font-serif text-2xl font-semibold text-[#1F1A14] mb-3.5"
+          >
+            Aplicación móvil y código QR
+          </h2>
+          <AppQRPanel />
+        </section>
+
+        {/* 5. Account Links */}
         <section aria-labelledby="account-links-heading">
           <h2
             id="account-links-heading"
