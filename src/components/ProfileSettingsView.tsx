@@ -34,6 +34,7 @@ interface ProfileSettingsViewProps {
 type InfoModalType = "history" | "privacy" | "about" | "signout" | null;
 
 function getInitials(name: string): string {
+  if (!name.trim() || name === "Crear nombre de usuario") return "FJ";
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "FJ";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
@@ -182,12 +183,29 @@ export function ProfileSettingsView({
                 )}
 
                 <div className="min-w-0">
-                  <h2
-                    id="identity-heading"
-                    className="font-serif text-2xl font-semibold text-[#1F1A14] truncate"
-                  >
-                    {profile.name}
-                  </h2>
+                  {profile.name === "Crear nombre de usuario" ? (
+                    <h2 id="identity-heading">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftName("");
+                          setDraftEmail(profile.email);
+                          setDraftBio(profile.bio);
+                          setIsEditingProfile(true);
+                        }}
+                        className="font-serif text-2xl font-semibold text-[#805C1B] hover:text-[#1F1A14] underline decoration-[#DFC99B] underline-offset-4 transition-colors text-left"
+                      >
+                        Crear nombre de usuario
+                      </button>
+                    </h2>
+                  ) : (
+                    <h2
+                      id="identity-heading"
+                      className="font-serif text-2xl font-semibold text-[#1F1A14] truncate"
+                    >
+                      {profile.name}
+                    </h2>
+                  )}
                   <p className="text-sm text-[#5C5246] truncate">
                     {profile.email}
                   </p>
@@ -199,7 +217,11 @@ export function ProfileSettingsView({
                 <button
                   type="button"
                   onClick={() => {
-                    setDraftName(profile.name);
+                    setDraftName(
+                      profile.name === "Crear nombre de usuario"
+                        ? ""
+                        : profile.name
+                    );
                     setDraftEmail(profile.email);
                     setDraftBio(profile.bio);
                     setIsEditingProfile(true);
@@ -207,7 +229,11 @@ export function ProfileSettingsView({
                   className="min-h-[42px] px-4 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] hover:border-[#DFC99B] text-xs font-semibold text-[#1F1A14] flex items-center justify-center gap-2 transition-colors self-start sm:self-center whitespace-nowrap shrink-0"
                 >
                   <Pencil className="w-3.5 h-3.5 text-[#805C1B]" />
-                  <span>Editar perfil</span>
+                  <span>
+                    {profile.name === "Crear nombre de usuario"
+                      ? "Crear nombre"
+                      : "Editar perfil"}
+                  </span>
                 </button>
               )}
             </div>
@@ -222,13 +248,14 @@ export function ProfileSettingsView({
                     htmlFor="profile-name"
                     className="text-xs font-medium text-[#5C5246] block mb-1.5"
                   >
-                    Nombre
+                    Nombre de usuario
                   </label>
                   <input
                     id="profile-name"
                     type="text"
                     value={draftName}
                     onChange={(e) => setDraftName(e.target.value)}
+                    placeholder="Escribe tu nombre de usuario"
                     className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] focus:border-[#A67C2E] focus:outline-none text-sm text-[#1F1A14]"
                   />
                 </div>

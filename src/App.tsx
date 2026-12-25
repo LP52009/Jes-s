@@ -22,7 +22,7 @@ const STORAGE_KEYS = {
 };
 
 const DEFAULT_PROFILE: UserProfile = {
-  name: "Sofía Mendoza",
+  name: "Crear nombre de usuario",
   email: "equipo01@csanignacio.cl",
   bio: "Lectura diaria de los Evangelios e historia del siglo I",
   avatarUrl: "/src/assets/images/user_avatar_portrait_1797361169210.jpg",
@@ -90,9 +90,13 @@ export default function App() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
 
-  const [profile, setProfile] = useState<UserProfile>(() =>
-    loadJson(STORAGE_KEYS.profile, DEFAULT_PROFILE)
-  );
+  const [profile, setProfile] = useState<UserProfile>(() => {
+    const loaded = loadJson(STORAGE_KEYS.profile, DEFAULT_PROFILE);
+    if (!loaded.name || loaded.name === "Sofía Mendoza") {
+      return { ...loaded, name: "Crear nombre de usuario" };
+    }
+    return loaded;
+  });
   const [settings, setSettings] = useState<ReadingSettings>(() =>
     loadJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS)
   );
@@ -163,10 +167,15 @@ export default function App() {
     setIsSending(true);
     setChatError(null);
 
+    const assistantId = `msg-${Date.now()}-assistant`;
+
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
         body: JSON.stringify({
           messages: nextMessages.map((m) => ({
             role: m.role,
@@ -175,30 +184,96 @@ export default function App() {
           translation: settings.translation,
           includeHistoricalContext: settings.showHistoricalNotes,
           includeReferences: settings.includeScriptureRefs,
+          stream: true,
         }),
       });
 
-      const payload = (await response.json()) as {
-        reply?: string;
-        error?: string;
-      };
+      const contentType = response.headers.get("content-type") ?? "";
 
-      if (!response.ok || !payload.reply) {
-        throw new Error(
-          payload.error ||
-            "No fue posible obtener respuesta del servidor en este momento."
-        );
+      if (!response.ok || !contentType.includes("text/event-stream") || !response.body) {
+        const payload = (await response.json()) as {
+          reply?: string;
+          error?: string;
+        };
+
+        if (!response.ok || !payload.reply) {
+          throw new Error(
+            payload.error ||
+              "No fue posible obtener respuesta del servidor en este momento."
+          );
+        }
+
+        const assistantMsg: ChatMessage = {
+          id: assistantId,
+          role: "assistant",
+          content: payload.reply,
+          translation: settings.translation,
+          createdAt: formatShortTime(),
+        };
+
+        setMessages((prev) => [...prev, assistantMsg]);
+        return;
       }
 
-      const assistantMsg: ChatMessage = {
-        id: `msg-${Date.now()}-assistant`,
-        role: "assistant",
-        content: payload.reply,
-        translation: settings.translation,
-        createdAt: formatShortTime(),
-      };
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let accumulated = "";
+      let created = false;
 
-      setMessages((prev) => [...prev, assistantMsg]);
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\n\n");
+        buffer = events.pop() ?? "";
+
+        for (const rawEvent of events) {
+          const dataLine = rawEvent
+            .split("\n")
+            .find((line) => line.startsWith("data: "));
+          if (!dataLine) continue;
+
+          const parsed = JSON.parse(dataLine.slice(6)) as {
+            delta?: string;
+            done?: boolean;
+            error?: string;
+          };
+
+          if (parsed.error) {
+            throw new Error(parsed.error);
+          }
+
+          if (parsed.delta) {
+            accumulated += parsed.delta;
+            if (!created) {
+              created = true;
+              const initialMsg: ChatMessage = {
+                id: assistantId,
+                role: "assistant",
+                content: accumulated,
+                translation: settings.translation,
+                createdAt: formatShortTime(),
+              };
+              setMessages((prev) => [...prev, initialMsg]);
+            } else {
+              const nextContent = accumulated;
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId ? { ...m, content: nextContent } : m
+                )
+              );
+            }
+          }
+        }
+      }
+
+      if (!created) {
+        throw new Error(
+          "No se pudo generar una respuesta en este momento. Inténtalo de nuevo."
+        );
+      }
     } catch (err: unknown) {
       const msg =
         err instanceof Error
@@ -356,7 +431,9 @@ export default function App() {
               Sesión cerrada
             </p>
             <h1 className="font-serif text-3xl font-semibold text-[#1F1A14] mt-2">
-              Hasta pronto, {profile.name.split(" ")[0]}
+              {profile.name === "Crear nombre de usuario"
+                ? "Hasta pronto"
+                : `Hasta pronto, ${profile.name.split(" ")[0]}`}
             </h1>
             <p className="text-sm leading-relaxed text-[#5C5246] mt-3">
               Tus preferencias de lectura ({settings.translation}) y reflexiones

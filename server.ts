@@ -85,7 +85,7 @@ async function startServer() {
 
       const systemInstruction = [
         "Eres FactosdeJesús, un guía de estudio histórico, arqueológico y devocional sobre la vida, enseñanzas y contexto de Jesús de Nazaret.",
-        "Responde siempre en español claro, cálido, respetuoso y editorial, combinando rigor histórico del siglo I (Judea y Galilea, idioma arameo, fuentes bíblicas y hallazgos arqueológicos verificados) con claridad espiritual.",
+        "Responde siempre en español claro, cálido, respetuoso y conciso (2 a 3 párrafos breves por defecto, salvo que el lector pida profundizar), combinando rigor histórico del siglo I (Judea y Galilea, idioma arameo, fuentes bíblicas y hallazgos arqueológicos verificados) con claridad espiritual.",
         `Cuando cites pasajes bíblicos, utiliza preferentemente el estilo y texto de la traducción ${TRANSLATION_NAMES[translation]}.`,
         includeHistorical
           ? "Incluye cuando sea pertinente un apartado breve titulado 'Contexto histórico' con detalles culturales, geográficos o arqueológicos del siglo I."
@@ -93,7 +93,7 @@ async function startServer() {
         includeRefs
           ? "Incluye referencias bíblicas exactas (libro, capítulo y versículo, por ejemplo: Mateo 5:3-10) al final o integradas con naturalidad."
           : "Menciona los pasajes de forma narrativa sin recargar con múltiples citas numeradas.",
-        "No inventes datos arqueológicos ni atribuyas versículos inexistentes. Estructura tus respuestas en párrafos breves y legibles, sin formato excesivo ni jerga técnica artificial.",
+        "No inventes datos arqueológicos ni atribuyas versículos inexistentes. Evita rodeos innecesarios y jerga técnica artificial.",
       ].join(" ");
 
       const latestUserMessage = validMessages[validMessages.length - 1];
@@ -113,12 +113,76 @@ async function startServer() {
               `Nueva pregunta del lector: ${latestUserMessage.content.trim()}`,
             ].join("\n");
 
+      const wantsStream =
+        Boolean((body as { stream?: boolean }).stream) ||
+        req.headers.accept?.includes("text/event-stream");
+
+      if (wantsStream) {
+        const stream = await ai.interactions.create({
+          model: "gemini-3.5-flash-lite",
+          input: promptInput,
+          system_instruction: systemInstruction,
+          generation_config: {
+            thinking_level: "minimal",
+          },
+          stream: true,
+          store: false,
+        });
+
+        res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+        res.setHeader("Cache-Control", "no-cache, no-transform");
+        res.setHeader("Connection", "keep-alive");
+        res.flushHeaders?.();
+
+        let hasOutput = false;
+        try {
+          for await (const event of stream) {
+            if (
+              event.event_type === "step.delta" &&
+              event.delta?.type === "text" &&
+              event.delta.text
+            ) {
+              hasOutput = true;
+              res.write(
+                `data: ${JSON.stringify({ delta: event.delta.text })}\n\n`
+              );
+            }
+          }
+          if (!hasOutput) {
+            res.write(
+              `data: ${JSON.stringify({
+                error:
+                  "No se pudo generar una respuesta en este momento. Inténtalo de nuevo.",
+              })}\n\n`
+            );
+          } else {
+            res.write(
+              `data: ${JSON.stringify({ done: true, translation })}\n\n`
+            );
+          }
+        } catch (streamErr: unknown) {
+          const streamMsg =
+            streamErr instanceof Error
+              ? streamErr.message
+              : "Error al recibir la respuesta.";
+          console.error("Error en stream /api/chat:", streamMsg);
+          res.write(
+            `data: ${JSON.stringify({
+              error:
+                "Ocurrió un error al consultar FactosdeJesús. Inténtalo nuevamente.",
+            })}\n\n`
+          );
+        }
+        res.end();
+        return;
+      }
+
       const interaction = await ai.interactions.create({
-        model: "gemini-4-hydrogen",
+        model: "gemini-3.5-flash-lite",
         input: promptInput,
         system_instruction: systemInstruction,
         generation_config: {
-          thinking_level: "low",
+          thinking_level: "minimal",
         },
         store: false,
       });
@@ -134,9 +198,14 @@ async function startServer() {
       res.json({ reply, translation });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Error desconocido";
-      console.error("Error en /api/chat:", message);
+      const bodyDetail =
+        typeof (err as { body?: unknown })?.body === "string"
+          ? (err as { body: string }).body
+          : "";
+      const combined = `${message} ${bodyDetail}`;
+      console.error("Error en /api/chat:", message, bodyDetail);
 
-      if (message.includes("429") || message.includes("RESOURCE_EXHAUSTED")) {
+      if (combined.includes("429") || combined.includes("RESOURCE_EXHAUSTED")) {
         res.status(429).json({
           error:
             "Se alcanzó temporalmente el límite de consultas. Espera unos segundos e inténtalo de nuevo.",
@@ -145,9 +214,9 @@ async function startServer() {
       }
 
       if (
-        message.includes("403") ||
-        message.includes("PERMISSION_DENIED") ||
-        message.includes("API_KEY_INVALID")
+        combined.includes("403") ||
+        combined.includes("PERMISSION_DENIED") ||
+        combined.includes("API_KEY_INVALID")
       ) {
         res.status(403).json({
           error:

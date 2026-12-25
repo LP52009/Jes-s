@@ -269,16 +269,17 @@ export function ChatView({
               })
             )}
 
-            {isSending && (
-              <div className="py-4 border-t border-[#EAE2D6]">
-                <p className="text-xs font-semibold text-[#805C1B] mb-2">
-                  FactosdeJesús
-                </p>
-                <p className="text-sm text-[#847868]">
-                  Consultando pasajes y contexto histórico...
-                </p>
-              </div>
-            )}
+            {isSending &&
+              messages[messages.length - 1]?.role !== "assistant" && (
+                <div className="py-4 border-t border-[#EAE2D6]">
+                  <p className="text-xs font-semibold text-[#805C1B] mb-2">
+                    FactosdeJesús
+                  </p>
+                  <p className="text-sm text-[#847868]">
+                    Consultando pasajes y contexto histórico...
+                  </p>
+                </div>
+              )}
 
             {errorMessage && (
               <div

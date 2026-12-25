@@ -46,6 +46,7 @@ const DRAWER_LINKS: Array<{
 ];
 
 function getInitials(name: string): string {
+  if (!name.trim() || name === "Crear nombre de usuario") return "FJ";
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "FJ";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
