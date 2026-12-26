@@ -26,6 +26,21 @@ export default defineConfig(() => {
           start_url: '/',
           scope: '/',
           lang: 'es',
+          categories: ['books', 'education', 'lifestyle'],
+          shortcuts: [
+            {
+              name: 'Biblia y Versiones',
+              short_name: 'Biblia',
+              url: '/',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Chat Bíblico',
+              short_name: 'Chat',
+              url: '/',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+          ],
           icons: [
             {
               src: '/pwa-192x192.png',
@@ -50,7 +65,7 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           globIgnores: ['**/assets/aistudio/**'],
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//, /^\/privacy\.html$/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
