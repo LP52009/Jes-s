@@ -31,6 +31,34 @@ const TRANSLATION_NAMES: Record<string, string> = {
   LBLA: "La Biblia de las Américas (LBLA)",
 };
 
+const ALLOWED_VOICES = new Set(["Kore", "Zephyr", "Puck", "Charon", "Fenrir"]);
+const ALLOWED_AUDIO_MIMES = new Set([
+  "audio/webm",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/m4a",
+  "audio/ogg",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/mp3",
+  "audio/mpeg",
+  "audio/aac",
+]);
+
+// Audio transcription and TTS require v1beta (SDK 3.0+ defaults to v1).
+const audioAi: GoogleGenAI | null =
+  process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== "MY_GEMINI_API_KEY"
+    ? new GoogleGenAI({
+        apiKey: process.env.GEMINI_API_KEY,
+        apiVersion: "v1beta",
+        httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+      })
+    : null;
+
+function getAudioClient(): GoogleGenAI | null {
+  return audioAi;
+}
+
 function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
@@ -42,9 +70,24 @@ function getGeminiClient(): GoogleGenAI | null {
   });
 }
 
+function cleanTextForSpeech(raw: string): string {
+  return raw
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/#{1,6}\s*/g, "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/_([^_]+)_/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/^\s*[-*•]\s+/gm, "")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+    .slice(0, 2600);
+}
+
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: "1mb" }));
+  app.use(express.json({ limit: "12mb" }));
 
   app.get("/api/health", (_req: Request, res: Response) => {
     res.json({ ok: true });
@@ -227,6 +270,202 @@ async function startServer() {
 
       res.status(500).json({
         error: "Ocurrió un error al consultar FactosdeJesús. Inténtalo nuevamente.",
+      });
+    }
+  });
+
+  app.post("/api/transcribe", async (req: Request, res: Response) => {
+    try {
+      const body = (req.body ?? {}) as { audio?: string; mimeType?: string };
+      const audio = typeof body.audio === "string" ? body.audio.trim() : "";
+      const rawMime =
+        typeof body.mimeType === "string" ? body.mimeType.trim().toLowerCase() : "";
+      const baseMime = rawMime.split(";")[0]?.trim() || "audio/webm";
+      const safeMime = ALLOWED_AUDIO_MIMES.has(baseMime) ? baseMime : "audio/webm";
+
+      if (!audio || audio.length < 32) {
+        res.status(400).json({
+          error: "No se detectó audio para transcribir. Intenta hablar un poco más cerca del micrófono.",
+        });
+        return;
+      }
+
+      const client = getAudioClient();
+      if (!client) {
+        res.status(503).json({
+          error:
+            "El servicio de voz no tiene configurada la clave de Gemini en el servidor.",
+        });
+        return;
+      }
+
+      const interaction = await client.interactions.create({
+        model: "gemini-3.5-transcribe",
+        input: [
+          {
+            type: "audio",
+            data: audio,
+            mime_type: safeMime,
+          },
+          {
+            type: "text",
+            text: "Transcribe exactamente lo que dice la persona en este audio en español. Devuelve solo el texto transcrito, sin comillas ni comentarios. Si no se escucha voz clara o es solo silencio, devuelve vacío.",
+          },
+        ],
+        store: false,
+      });
+
+      const text = interaction.output_text?.trim() ?? "";
+      res.json({ text });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Error desconocido";
+      console.error("Error en /api/transcribe:", message);
+
+      if (message.includes("429") || message.includes("RESOURCE_EXHAUSTED")) {
+        res.status(429).json({
+          error: "Límite temporal alcanzado al transcribir audio. Espera unos segundos.",
+        });
+        return;
+      }
+
+      res.status(500).json({
+        error: "No se pudo transcribir el audio. Inténtalo nuevamente.",
+      });
+    }
+  });
+
+  app.post("/api/tts", async (req: Request, res: Response) => {
+    try {
+      const body = (req.body ?? {}) as {
+        text?: string;
+        voice?: string;
+        stream?: boolean;
+      };
+      const cleanedText =
+        typeof body.text === "string" ? cleanTextForSpeech(body.text) : "";
+
+      if (!cleanedText) {
+        res.status(400).json({ error: "No hay texto para leer en voz alta." });
+        return;
+      }
+
+      const client = getAudioClient();
+      if (!client) {
+        res.status(503).json({
+          error:
+            "El servicio de voz no tiene configurada la clave de Gemini en el servidor.",
+        });
+        return;
+      }
+
+      const requestedVoice = typeof body.voice === "string" ? body.voice.trim() : "Kore";
+      const voice = ALLOWED_VOICES.has(requestedVoice) ? requestedVoice : "Kore";
+      const wantsStream = body.stream !== false;
+
+      if (wantsStream) {
+        const stream = await client.interactions.create({
+          model: "gemini-3.8-flash-lite-tts",
+          input: [
+            {
+              type: "text",
+              text: cleanedText,
+              annotations: [
+                {
+                  type: "speech_metadata",
+                  style: "Voz cálida, serena, clara y natural en español, como un guía de estudio amable.",
+                },
+              ],
+            },
+          ],
+          response_format: { type: "audio" },
+          generation_config: {
+            speech_config: [{ language: "es-ES", voice }],
+          },
+          stream: true,
+          store: false,
+        });
+
+        res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+        res.setHeader("Cache-Control", "no-cache, no-transform");
+        res.setHeader("Connection", "keep-alive");
+        res.flushHeaders?.();
+
+        let hasAudio = false;
+        try {
+          for await (const event of stream) {
+            if (
+              event.event_type === "step.delta" &&
+              event.delta?.type === "audio" &&
+              event.delta.data
+            ) {
+              hasAudio = true;
+              res.write(`data: ${JSON.stringify({ audio: event.delta.data })}\n\n`);
+            }
+          }
+          if (!hasAudio) {
+            res.write(
+              `data: ${JSON.stringify({
+                error: "No se pudo generar la voz en este momento.",
+              })}\n\n`
+            );
+          } else {
+            res.write(`data: ${JSON.stringify({ done: true, sampleRate: 24000 })}\n\n`);
+          }
+        } catch (streamErr: unknown) {
+          const streamMsg =
+            streamErr instanceof Error ? streamErr.message : "Error de audio";
+          console.error("Error en stream /api/tts:", streamMsg);
+          res.write(
+            `data: ${JSON.stringify({
+              error: "Se interrumpió la generación de voz.",
+            })}\n\n`
+          );
+        }
+        res.end();
+        return;
+      }
+
+      const interaction = await client.interactions.create({
+        model: "gemini-3.8-flash-lite-tts",
+        input: [
+          {
+            type: "text",
+            text: cleanedText,
+            annotations: [
+              {
+                type: "speech_metadata",
+                style: "Voz cálida, serena, clara y natural en español.",
+              },
+            ],
+          },
+        ],
+        response_format: { type: "audio" },
+        generation_config: {
+          speech_config: [{ language: "es-ES", voice }],
+        },
+        store: false,
+      });
+
+      const audio = interaction.output_audio;
+      if (!audio?.data) {
+        res.status(502).json({ error: "No se pudo generar el audio." });
+        return;
+      }
+
+      res.json({ audio: audio.data, mimeType: audio.mime_type || "audio/wav" });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Error desconocido";
+      console.error("Error en /api/tts:", message);
+
+      if (message.includes("429") || message.includes("RESOURCE_EXHAUSTED")) {
+        res.status(429).json({
+          error: "Límite temporal alcanzado al generar voz. Espera unos segundos.",
+        });
+        return;
+      }
+
+      res.status(500).json({
+        error: "No se pudo generar la voz en este momento. Inténtalo nuevamente.",
       });
     }
   });

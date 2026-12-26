@@ -5,6 +5,7 @@ import { DevotionalView } from "./components/DevotionalView";
 import { HeaderShell } from "./components/HeaderShell";
 import { NavigationDrawer } from "./components/NavigationDrawer";
 import { ProfileSettingsView } from "./components/ProfileSettingsView";
+import { VoiceModeModal } from "./components/VoiceModeModal";
 import type {
   AppScreen,
   ChatMessage,
@@ -36,6 +37,8 @@ const DEFAULT_SETTINGS: ReadingSettings = {
   showHistoricalNotes: true,
   largeReadingFont: false,
   includeScriptureRefs: true,
+  voiceName: "Kore",
+  autoReadReplies: false,
 };
 
 const DEFAULT_REFLECTIONS: SavedReflection[] = [
@@ -89,6 +92,7 @@ export default function App() {
   const [activeScreen, setActiveScreen] = useState<AppScreen>("profile");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
+  const [isVoiceModeOpen, setIsVoiceModeOpen] = useState(false);
 
   const [profile, setProfile] = useState<UserProfile>(() => {
     const loaded = loadJson(STORAGE_KEYS.profile, DEFAULT_PROFILE);
@@ -97,9 +101,10 @@ export default function App() {
     }
     return loaded;
   });
-  const [settings, setSettings] = useState<ReadingSettings>(() =>
-    loadJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS)
-  );
+  const [settings, setSettings] = useState<ReadingSettings>(() => ({
+    ...DEFAULT_SETTINGS,
+    ...loadJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS),
+  }));
   const [reflections, setReflections] = useState<SavedReflection[]>(() =>
     loadJson(STORAGE_KEYS.reflections, DEFAULT_REFLECTIONS)
   );
@@ -163,7 +168,9 @@ export default function App() {
     }
   }, [messages]);
 
-  const sendConversationToServer = async (nextMessages: ChatMessage[]) => {
+  const sendConversationToServer = async (
+    nextMessages: ChatMessage[]
+  ): Promise<string | null> => {
     setIsSending(true);
     setChatError(null);
 
@@ -212,7 +219,7 @@ export default function App() {
         };
 
         setMessages((prev) => [...prev, assistantMsg]);
-        return;
+        return payload.reply;
       }
 
       const reader = response.body.getReader();
@@ -274,12 +281,15 @@ export default function App() {
           "No se pudo generar una respuesta en este momento. Inténtalo de nuevo."
         );
       }
+
+      return accumulated;
     } catch (err: unknown) {
       const msg =
         err instanceof Error
           ? err.message
           : "Ocurrió un error al conectar con FactosdeJesús Chat.";
       setChatError(msg);
+      return null;
     } finally {
       setIsSending(false);
     }
@@ -296,6 +306,21 @@ export default function App() {
     const updated = [...messages, userMsg];
     setMessages(updated);
     void sendConversationToServer(updated);
+  };
+
+  const handleSendVoiceMessage = async (
+    content: string
+  ): Promise<string | null> => {
+    const userMsg: ChatMessage = {
+      id: `msg-${Date.now()}-user`,
+      role: "user",
+      content,
+      translation: settings.translation,
+      createdAt: formatShortTime(),
+    };
+    const updated = [...messages, userMsg];
+    setMessages(updated);
+    return sendConversationToServer(updated);
   };
 
   const handleRetryLast = () => {
@@ -485,6 +510,11 @@ export default function App() {
             onSaveToReflections={handleSaveChatToReflections}
             savedMessageIds={savedMessageIds}
             onOpenProfile={() => setActiveScreen("profile")}
+            onUpdateSettings={(next) =>
+              setSettings((prev) => ({ ...prev, ...next }))
+            }
+            onOpenVoiceMode={() => setIsVoiceModeOpen(true)}
+            isVoiceModeOpen={isVoiceModeOpen}
           />
         )}
 
@@ -524,6 +554,16 @@ export default function App() {
       <AppInstallModal
         isOpen={isQRModalOpen}
         onClose={() => setIsQRModalOpen(false)}
+      />
+      <VoiceModeModal
+        isOpen={isVoiceModeOpen}
+        onClose={() => setIsVoiceModeOpen(false)}
+        voice={settings.voiceName || "Kore"}
+        onChangeVoice={(voiceName) =>
+          setSettings((prev) => ({ ...prev, voiceName }))
+        }
+        translation={settings.translation}
+        onSendVoiceMessage={handleSendVoiceMessage}
       />
       <OfflineIndicator />
     </div>

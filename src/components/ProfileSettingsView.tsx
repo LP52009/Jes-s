@@ -12,11 +12,13 @@ import {
 } from "lucide-react";
 import { DEVOTIONALS, TRANSLATION_OPTIONS } from "../data/devotionals";
 import { AppQRPanel } from "./AppInstallModal";
+import { VOICE_OPTIONS } from "./VoiceModeModal";
 import type {
   BibleTranslation,
   ReadingSettings,
   SavedReflection,
   UserProfile,
+  VoiceName,
 } from "../types";
 
 interface ProfileSettingsViewProps {
@@ -506,6 +508,42 @@ export function ProfileSettingsView({
                 })
               }
             />
+
+            <div>
+              <SettingToggleRow
+                id="toggle-auto-read"
+                label="Leer respuestas en voz alta automáticamente"
+                description="Reproduce con voz natural cada nueva respuesta en FactosdeJesús Chat."
+                checked={Boolean(settings.autoReadReplies)}
+                onToggle={() =>
+                  onUpdateSettings({
+                    autoReadReplies: !settings.autoReadReplies,
+                  })
+                }
+              />
+              <div className="px-5 sm:px-6 pb-4 flex flex-wrap items-center justify-between gap-3">
+                <label
+                  htmlFor="assistant-voice"
+                  className="text-xs font-medium text-[#5C5246]"
+                >
+                  Voz del asistente
+                </label>
+                <select
+                  id="assistant-voice"
+                  value={settings.voiceName || "Kore"}
+                  onChange={(e) =>
+                    onUpdateSettings({ voiceName: e.target.value as VoiceName })
+                  }
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#E5DDD0] text-xs font-medium text-[#1F1A14] focus:border-[#A67C2E] focus:outline-none"
+                >
+                  {VOICE_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label} · {opt.tone}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </div>
         </section>
 
