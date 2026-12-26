@@ -6,8 +6,10 @@ import {
   History,
   Info,
   LogOut,
+  Moon,
   Pencil,
   ShieldCheck,
+  Sun,
   X,
 } from "lucide-react";
 import { DEVOTIONALS, TRANSLATION_OPTIONS } from "../data/devotionals";
@@ -63,13 +65,11 @@ function SettingToggleRow({
       <div className="min-w-0">
         <label
           htmlFor={id}
-          className="text-sm font-semibold text-[#1F1A14] block cursor-pointer"
+          className="text-sm font-semibold text-ink block cursor-pointer"
         >
           {label}
         </label>
-        <p className="text-xs text-[#847868] mt-1 leading-relaxed">
-          {description}
-        </p>
+        <p className="text-xs text-stone mt-1 leading-relaxed">{description}</p>
       </div>
 
       <button
@@ -80,8 +80,8 @@ function SettingToggleRow({
         onClick={onToggle}
         className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-150 ${
           checked
-            ? "bg-[#A67C2E] border-[#805C1B]"
-            : "bg-[#EAE2D6] border-[#D8CEBE]"
+            ? "bg-gold border-gold-deep"
+            : "bg-parchment border-limestone"
         }`}
       >
         <span
@@ -118,6 +118,7 @@ export function ProfileSettingsView({
     TRANSLATION_OPTIONS[0];
 
   const streakDays = Math.max(completedIds.length, 1);
+  const activeTheme = settings.theme === "dark" ? "dark" : "light";
 
   const handleSaveProfile = (event: React.FormEvent) => {
     event.preventDefault();
@@ -149,15 +150,14 @@ export function ProfileSettingsView({
     >
       {/* Page Title */}
       <header className="mb-8">
-        <p className="text-xs tracking-widest uppercase text-[#847868] font-medium">
+        <p className="text-xs tracking-widest uppercase text-stone font-medium">
           Cuenta y preferencias
         </p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1F1A14] mt-1.5 [text-wrap:balance]">
+        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-ink mt-1.5 [text-wrap:balance]">
           Perfil y Ajustes
         </h1>
-        <p className="text-sm text-[#5C5246] mt-1.5">
-          Personaliza tu traducción bíblica, recordatorios diarios y notas de
-          estudio.
+        <p className="text-sm text-umber mt-1.5">
+          Personaliza tu apariencia, traducción bíblica, voz y notas de estudio.
         </p>
       </header>
 
@@ -165,7 +165,7 @@ export function ProfileSettingsView({
         {/* 1. User Identity Card */}
         <section
           aria-labelledby="identity-heading"
-          className="rounded-2xl bg-[#FDFBF7] border border-[#E5DDD0] overflow-hidden"
+          className="rounded-2xl bg-ivory border border-limestone overflow-hidden"
         >
           <div className="p-6 sm:p-7">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -176,10 +176,10 @@ export function ProfileSettingsView({
                     alt={profile.name}
                     referrerPolicy="no-referrer"
                     onError={() => setAvatarFailed(true)}
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-[#DFC99B] shrink-0"
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-gold-line shrink-0"
                   />
                 ) : (
-                  <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#F5ECD8] border border-[#DFC99B] text-[#805C1B] font-serif text-2xl font-semibold flex items-center justify-center shrink-0">
+                  <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gold-soft border border-gold-line text-gold-deep font-serif text-2xl font-semibold flex items-center justify-center shrink-0">
                     {getInitials(profile.name)}
                   </span>
                 )}
@@ -195,7 +195,7 @@ export function ProfileSettingsView({
                           setDraftBio(profile.bio);
                           setIsEditingProfile(true);
                         }}
-                        className="font-serif text-2xl font-semibold text-[#805C1B] hover:text-[#1F1A14] underline decoration-[#DFC99B] underline-offset-4 transition-colors text-left"
+                        className="font-serif text-2xl font-semibold text-gold-deep hover:text-ink underline decoration-gold-line underline-offset-4 transition-colors text-left"
                       >
                         Crear nombre de usuario
                       </button>
@@ -203,15 +203,13 @@ export function ProfileSettingsView({
                   ) : (
                     <h2
                       id="identity-heading"
-                      className="font-serif text-2xl font-semibold text-[#1F1A14] truncate"
+                      className="font-serif text-2xl font-semibold text-ink truncate"
                     >
                       {profile.name}
                     </h2>
                   )}
-                  <p className="text-sm text-[#5C5246] truncate">
-                    {profile.email}
-                  </p>
-                  <p className="text-xs text-[#847868] mt-1">{profile.bio}</p>
+                  <p className="text-sm text-umber truncate">{profile.email}</p>
+                  <p className="text-xs text-stone mt-1">{profile.bio}</p>
                 </div>
               </div>
 
@@ -228,9 +226,9 @@ export function ProfileSettingsView({
                     setDraftBio(profile.bio);
                     setIsEditingProfile(true);
                   }}
-                  className="min-h-[42px] px-4 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] hover:border-[#DFC99B] text-xs font-semibold text-[#1F1A14] flex items-center justify-center gap-2 transition-colors self-start sm:self-center whitespace-nowrap shrink-0"
+                  className="min-h-[42px] px-4 py-2 rounded-xl border border-limestone bg-alabaster hover:border-gold-line text-xs font-semibold text-ink flex items-center justify-center gap-2 transition-colors self-start sm:self-center whitespace-nowrap shrink-0"
                 >
-                  <Pencil className="w-3.5 h-3.5 text-[#805C1B]" />
+                  <Pencil className="w-3.5 h-3.5 text-gold-deep" />
                   <span>
                     {profile.name === "Crear nombre de usuario"
                       ? "Crear nombre"
@@ -243,12 +241,12 @@ export function ProfileSettingsView({
             {isEditingProfile && (
               <form
                 onSubmit={handleSaveProfile}
-                className="mt-6 pt-6 border-t border-[#EAE2D6] grid grid-cols-1 sm:grid-cols-2 gap-4"
+                className="mt-6 pt-6 border-t border-hairline grid grid-cols-1 sm:grid-cols-2 gap-4"
               >
                 <div>
                   <label
                     htmlFor="profile-name"
-                    className="text-xs font-medium text-[#5C5246] block mb-1.5"
+                    className="text-xs font-medium text-umber block mb-1.5"
                   >
                     Nombre de usuario
                   </label>
@@ -258,13 +256,13 @@ export function ProfileSettingsView({
                     value={draftName}
                     onChange={(e) => setDraftName(e.target.value)}
                     placeholder="Escribe tu nombre de usuario"
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] focus:border-[#A67C2E] focus:outline-none text-sm text-[#1F1A14]"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-alabaster border border-limestone focus:border-gold focus:outline-none text-sm text-ink"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="profile-email"
-                    className="text-xs font-medium text-[#5C5246] block mb-1.5"
+                    className="text-xs font-medium text-umber block mb-1.5"
                   >
                     Correo electrónico
                   </label>
@@ -273,13 +271,13 @@ export function ProfileSettingsView({
                     type="email"
                     value={draftEmail}
                     onChange={(e) => setDraftEmail(e.target.value)}
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] focus:border-[#A67C2E] focus:outline-none text-sm text-[#1F1A14]"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-alabaster border border-limestone focus:border-gold focus:outline-none text-sm text-ink"
                   />
                 </div>
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="profile-bio"
-                    className="text-xs font-medium text-[#5C5246] block mb-1.5"
+                    className="text-xs font-medium text-umber block mb-1.5"
                   >
                     Nota de estudio
                   </label>
@@ -288,20 +286,20 @@ export function ProfileSettingsView({
                     type="text"
                     value={draftBio}
                     onChange={(e) => setDraftBio(e.target.value)}
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] focus:border-[#A67C2E] focus:outline-none text-sm text-[#1F1A14]"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-alabaster border border-limestone focus:border-gold focus:outline-none text-sm text-ink"
                   />
                 </div>
                 <div className="sm:col-span-2 flex items-center gap-3 pt-1">
                   <button
                     type="submit"
-                    className="min-h-[42px] px-5 py-2 rounded-xl bg-[#A67C2E] text-white hover:bg-[#805C1B] text-xs font-semibold transition-colors"
+                    className="min-h-[42px] px-5 py-2 rounded-xl bg-gold text-accent-ink hover:opacity-90 text-xs font-semibold transition-opacity"
                   >
                     Guardar cambios
                   </button>
                   <button
                     type="button"
                     onClick={handleCancelProfile}
-                    className="min-h-[42px] px-4 py-2 rounded-xl text-xs font-medium text-[#5C5246] hover:bg-[#F3EDE2] transition-colors"
+                    className="min-h-[42px] px-4 py-2 rounded-xl text-xs font-medium text-umber hover:bg-parchment transition-colors"
                   >
                     Cancelar
                   </button>
@@ -311,39 +309,115 @@ export function ProfileSettingsView({
           </div>
 
           {/* Hairline-divided reading metrics */}
-          <div className="grid grid-cols-3 border-t border-[#EAE2D6] divide-x divide-[#EAE2D6] bg-[#FAF7F2]/60">
+          <div className="grid grid-cols-3 border-t border-hairline divide-x divide-hairline bg-alabaster/60">
             <div className="px-4 sm:px-6 py-4">
-              <p className="text-xs text-[#847868]">Racha activa</p>
-              <p className="font-serif text-2xl font-semibold text-[#1F1A14] tabular-nums mt-0.5">
+              <p className="text-xs text-stone">Racha activa</p>
+              <p className="font-serif text-2xl font-semibold text-ink tabular-nums mt-0.5">
                 {streakDays} {streakDays === 1 ? "día" : "días"}
               </p>
             </div>
             <div className="px-4 sm:px-6 py-4">
-              <p className="text-xs text-[#847868]">Devocionales</p>
-              <p className="font-serif text-2xl font-semibold text-[#1F1A14] tabular-nums mt-0.5">
+              <p className="text-xs text-stone">Devocionales</p>
+              <p className="font-serif text-2xl font-semibold text-ink tabular-nums mt-0.5">
                 {completedIds.length} / {DEVOTIONALS.length}
               </p>
             </div>
             <div className="px-4 sm:px-6 py-4">
-              <p className="text-xs text-[#847868]">Reflexiones</p>
-              <p className="font-serif text-2xl font-semibold text-[#1F1A14] tabular-nums mt-0.5">
+              <p className="text-xs text-stone">Reflexiones</p>
+              <p className="font-serif text-2xl font-semibold text-ink tabular-nums mt-0.5">
                 {reflections.length}
               </p>
             </div>
           </div>
         </section>
 
-        {/* 2. Interactive Bible Translation Selector */}
+        {/* 2. Appearance (Light / Dark Mode) */}
+        <section aria-labelledby="appearance-heading">
+          <h2
+            id="appearance-heading"
+            className="font-serif text-2xl font-semibold text-ink mb-3.5"
+          >
+            Apariencia
+          </h2>
+
+          <div
+            role="radiogroup"
+            aria-label="Seleccionar modo de color"
+            className="grid grid-cols-2 gap-3.5"
+          >
+            {(
+              [
+                {
+                  id: "light" as const,
+                  title: "Modo claro",
+                  description: "Papel cálido ideal para leer de día",
+                  icon: Sun,
+                },
+                {
+                  id: "dark" as const,
+                  title: "Modo oscuro",
+                  description: "Tonos oscuros suaves para leer de noche",
+                  icon: Moon,
+                },
+              ]
+            ).map((option) => {
+              const Icon = option.icon;
+              const isSelected = activeTheme === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => onUpdateSettings({ theme: option.id })}
+                  className={`p-4 sm:p-5 rounded-2xl border text-left transition-colors flex items-start gap-3.5 ${
+                    isSelected
+                      ? "bg-gold-soft/70 border-gold"
+                      : "bg-ivory border-limestone hover:border-gold-line"
+                  }`}
+                >
+                  <span
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                      isSelected
+                        ? "bg-gold text-accent-ink"
+                        : "bg-parchment text-umber"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" strokeWidth={1.8} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-ink">
+                        {option.title}
+                      </span>
+                      {isSelected && (
+                        <Check
+                          className="w-4 h-4 text-gold-deep shrink-0"
+                          strokeWidth={2.5}
+                        />
+                      )}
+                    </div>
+                    <p className="text-xs text-stone mt-1 leading-relaxed">
+                      {option.description}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 3. Interactive Bible Translation Selector */}
         <section aria-labelledby="translation-heading">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3.5">
             <div>
               <h2
                 id="translation-heading"
-                className="font-serif text-2xl font-semibold text-[#1F1A14]"
+                className="font-serif text-2xl font-semibold text-ink"
               >
                 Traducción bíblica preferida
               </h2>
-              <p className="text-xs text-[#847868] mt-0.5">
+              <p className="text-xs text-stone mt-0.5">
                 Se aplica en Devocional y Reflexiones y en las citas de
                 FactosdeJesús Chat.
               </p>
@@ -370,19 +444,19 @@ export function ProfileSettingsView({
                   }
                   className={`p-5 rounded-2xl text-left transition-colors duration-150 border flex flex-col justify-between gap-3 ${
                     isSelected
-                      ? "bg-[#F5ECD8]/65 border-[#A67C2E]"
-                      : "bg-[#FDFBF7] border-[#E5DDD0] hover:border-[#D3C4AE]"
+                      ? "bg-gold-soft/65 border-gold"
+                      : "bg-ivory border-limestone hover:border-gold-line"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-base font-bold tracking-tight text-[#1F1A14]">
+                    <span className="text-base font-bold tracking-tight text-ink">
                       {option.shortName}
                     </span>
                     <span
                       className={`w-5 h-5 rounded-full flex items-center justify-center border ${
                         isSelected
-                          ? "bg-[#A67C2E] border-[#805C1B] text-white"
-                          : "border-[#CBBFA9] bg-transparent"
+                          ? "bg-gold border-gold-deep text-accent-ink"
+                          : "border-limestone bg-transparent"
                       }`}
                     >
                       {isSelected && <Check className="w-3 h-3" strokeWidth={2.5} />}
@@ -390,10 +464,10 @@ export function ProfileSettingsView({
                   </div>
 
                   <div>
-                    <p className="text-xs font-semibold text-[#5C5246]">
+                    <p className="text-xs font-semibold text-umber">
                       {option.fullName}
                     </p>
-                    <p className="text-xs text-[#847868] mt-1 leading-relaxed">
+                    <p className="text-xs text-stone mt-1 leading-relaxed">
                       {option.editorialNote}
                     </p>
                   </div>
@@ -403,29 +477,29 @@ export function ProfileSettingsView({
           </div>
 
           {/* Live sample preview of active translation */}
-          <div className="mt-3.5 px-5 py-4 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="mt-3.5 px-5 py-4 rounded-xl bg-alabaster border border-limestone flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-medium text-[#805C1B]">
+              <p className="text-xs font-medium text-gold-deep">
                 Vista previa · {activeTranslationMeta.sampleReference} (
                 {activeTranslationMeta.shortName})
               </p>
-              <p className="font-serif italic text-base sm:text-lg text-[#1F1A14] mt-1">
+              <p className="font-serif italic text-base sm:text-lg text-ink mt-1">
                 “{activeTranslationMeta.sampleText}”
               </p>
             </div>
           </div>
         </section>
 
-        {/* 3. Reading and Reminder Toggles */}
+        {/* 4. Reading and Reminder Toggles */}
         <section aria-labelledby="reading-toggles-heading">
           <h2
             id="reading-toggles-heading"
-            className="font-serif text-2xl font-semibold text-[#1F1A14] mb-3.5"
+            className="font-serif text-2xl font-semibold text-ink mb-3.5"
           >
-            Lectura y recordatorios
+            Lectura, voz y recordatorios
           </h2>
 
-          <div className="rounded-2xl bg-[#FDFBF7] border border-[#E5DDD0] divide-y divide-[#EAE2D6]">
+          <div className="rounded-2xl bg-ivory border border-limestone divide-y divide-hairline">
             <div>
               <SettingToggleRow
                 id="toggle-daily-reminder"
@@ -440,7 +514,7 @@ export function ProfileSettingsView({
                 <div className="px-5 sm:px-6 pb-4 flex flex-wrap items-center justify-between gap-3">
                   <label
                     htmlFor="reminder-time"
-                    className="text-xs font-medium text-[#5C5246]"
+                    className="text-xs font-medium text-umber"
                   >
                     Hora del recordatorio
                   </label>
@@ -452,8 +526,8 @@ export function ProfileSettingsView({
                         onClick={() => onUpdateSettings({ reminderTime: preset })}
                         className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium tabular-nums border transition-colors ${
                           settings.reminderTime === preset
-                            ? "bg-[#F5ECD8] border-[#A67C2E] text-[#805C1B]"
-                            : "bg-[#FAF7F2] border-[#E5DDD0] text-[#5C5246] hover:text-[#1F1A14]"
+                            ? "bg-gold-soft border-gold text-gold-deep"
+                            : "bg-alabaster border-limestone text-umber hover:text-ink"
                         }`}
                       >
                         {preset}
@@ -466,7 +540,7 @@ export function ProfileSettingsView({
                       onChange={(e) =>
                         onUpdateSettings({ reminderTime: e.target.value })
                       }
-                      className="min-h-[34px] px-2.5 py-1 rounded-lg bg-[#FAF7F2] border border-[#E5DDD0] text-xs font-medium text-[#1F1A14] tabular-nums"
+                      className="min-h-[34px] px-2.5 py-1 rounded-lg bg-alabaster border border-limestone text-xs font-medium text-ink tabular-nums"
                     />
                   </div>
                 </div>
@@ -513,7 +587,7 @@ export function ProfileSettingsView({
               <SettingToggleRow
                 id="toggle-auto-read"
                 label="Leer respuestas en voz alta automáticamente"
-                description="Reproduce con voz natural cada nueva respuesta en FactosdeJesús Chat."
+                description="Reproduce cada nueva respuesta en FactosdeJesús Chat. La voz del dispositivo es gratuita y sin límite."
                 checked={Boolean(settings.autoReadReplies)}
                 onToggle={() =>
                   onUpdateSettings({
@@ -524,17 +598,17 @@ export function ProfileSettingsView({
               <div className="px-5 sm:px-6 pb-4 flex flex-wrap items-center justify-between gap-3">
                 <label
                   htmlFor="assistant-voice"
-                  className="text-xs font-medium text-[#5C5246]"
+                  className="text-xs font-medium text-umber"
                 >
                   Voz del asistente
                 </label>
                 <select
                   id="assistant-voice"
-                  value={settings.voiceName || "Kore"}
+                  value={settings.voiceName || "device"}
                   onChange={(e) =>
                     onUpdateSettings({ voiceName: e.target.value as VoiceName })
                   }
-                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#E5DDD0] text-xs font-medium text-[#1F1A14] focus:border-[#A67C2E] focus:outline-none"
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-alabaster border border-limestone text-xs font-medium text-ink focus:border-gold focus:outline-none"
                 >
                   {VOICE_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -547,127 +621,127 @@ export function ProfileSettingsView({
           </div>
         </section>
 
-        {/* 4. Mobile App & QR Code */}
+        {/* 5. Mobile App & QR Code */}
         <section aria-labelledby="app-qr-heading">
           <h2
             id="app-qr-heading"
-            className="font-serif text-2xl font-semibold text-[#1F1A14] mb-3.5"
+            className="font-serif text-2xl font-semibold text-ink mb-3.5"
           >
             Aplicación móvil y código QR
           </h2>
           <AppQRPanel />
         </section>
 
-        {/* 5. Account Links */}
+        {/* 6. Account Links */}
         <section aria-labelledby="account-links-heading">
           <h2
             id="account-links-heading"
-            className="font-serif text-2xl font-semibold text-[#1F1A14] mb-3.5"
+            className="font-serif text-2xl font-semibold text-ink mb-3.5"
           >
             Cuenta y archivo
           </h2>
 
-          <div className="rounded-2xl bg-[#FDFBF7] border border-[#E5DDD0] divide-y divide-[#EAE2D6]">
+          <div className="rounded-2xl bg-ivory border border-limestone divide-y divide-hairline">
             <button
               type="button"
               onClick={handleTriggerExport}
-              className="w-full min-h-[58px] px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-[#FAF7F2] transition-colors"
+              className="w-full min-h-[58px] px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-alabaster transition-colors"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <Download
-                  className="w-4 h-4 text-[#805C1B] shrink-0"
+                  className="w-4 h-4 text-gold-deep shrink-0"
                   strokeWidth={1.75}
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#1F1A14]">
+                  <p className="text-sm font-semibold text-ink">
                     {exportConfirmed
                       ? "Archivo descargado correctamente"
                       : "Exportar mis reflexiones"}
                   </p>
-                  <p className="text-xs text-[#847868] truncate">
+                  <p className="text-xs text-stone truncate">
                     Descarga tus notas guardadas y apuntes del chat en formato
                     Markdown
                   </p>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#847868] shrink-0" />
+              <ChevronRight className="w-4 h-4 text-stone shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={() => setActiveModal("history")}
-              className="w-full min-h-[58px] px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-[#FAF7F2] transition-colors"
+              className="w-full min-h-[58px] px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-alabaster transition-colors"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <History
-                  className="w-4 h-4 text-[#805C1B] shrink-0"
+                  className="w-4 h-4 text-gold-deep shrink-0"
                   strokeWidth={1.75}
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#1F1A14]">
+                  <p className="text-sm font-semibold text-ink">
                     Historial de lecturas
                   </p>
-                  <p className="text-xs text-[#847868] truncate">
+                  <p className="text-xs text-stone truncate">
                     Revisa los devocionales completados y tu racha actual
                   </p>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#847868] shrink-0" />
+              <ChevronRight className="w-4 h-4 text-stone shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={() => setActiveModal("privacy")}
-              className="w-full min-h-[58px] px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-[#FAF7F2] transition-colors"
+              className="w-full min-h-[58px] px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-alabaster transition-colors"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <ShieldCheck
-                  className="w-4 h-4 text-[#805C1B] shrink-0"
+                  className="w-4 h-4 text-gold-deep shrink-0"
                   strokeWidth={1.75}
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#1F1A14]">
+                  <p className="text-sm font-semibold text-ink">
                     Privacidad y almacenamiento
                   </p>
-                  <p className="text-xs text-[#847868] truncate">
+                  <p className="text-xs text-stone truncate">
                     Cómo se guardan tus preferencias y notas en este dispositivo
                   </p>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#847868] shrink-0" />
+              <ChevronRight className="w-4 h-4 text-stone shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={() => setActiveModal("about")}
-              className="w-full min-h-[58px] px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-[#FAF7F2] transition-colors"
+              className="w-full min-h-[58px] px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-alabaster transition-colors"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <Info
-                  className="w-4 h-4 text-[#805C1B] shrink-0"
+                  className="w-4 h-4 text-gold-deep shrink-0"
                   strokeWidth={1.75}
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#1F1A14]">
+                  <p className="text-sm font-semibold text-ink">
                     Acerca de FactosdeJesús
                   </p>
-                  <p className="text-xs text-[#847868] truncate">
+                  <p className="text-xs text-stone truncate">
                     Enfoque histórico, traducciones bíblicas y criterio editorial
                   </p>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#847868] shrink-0" />
+              <ChevronRight className="w-4 h-4 text-stone shrink-0" />
             </button>
           </div>
         </section>
 
-        {/* 5. Isolated Sign-Out Action */}
-        <div className="pt-6 border-t border-[#E5DDD0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* 7. Isolated Sign-Out Action */}
+        <div className="pt-6 border-t border-limestone flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-[#1F1A14]">
+            <p className="text-sm font-semibold text-ink">
               Sesión en este dispositivo
             </p>
-            <p className="text-xs text-[#847868] mt-0.5">
+            <p className="text-xs text-stone mt-0.5">
               Tus preferencias y reflexiones permanecen guardadas localmente.
             </p>
           </div>
@@ -675,7 +749,7 @@ export function ProfileSettingsView({
           <button
             type="button"
             onClick={() => setActiveModal("signout")}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl border border-[#DFC0BB] bg-[#FDFBF7] hover:bg-[#FDF4F2] text-sm font-semibold text-[#8C3428] flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[44px] px-5 py-2.5 rounded-xl border border-danger-border bg-ivory hover:bg-danger-bg text-sm font-semibold text-danger-text flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
           >
             <LogOut className="w-4 h-4" strokeWidth={1.75} />
             <span>Cerrar sesión</span>
@@ -688,11 +762,11 @@ export function ProfileSettingsView({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1F1A14]/40 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]"
         >
-          <div className="w-full max-w-md rounded-2xl bg-[#FDFBF7] border border-[#E5DDD0] p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl bg-ivory border border-limestone p-6 shadow-xl">
             <div className="flex items-start justify-between gap-4">
-              <h3 className="font-serif text-2xl font-semibold text-[#1F1A14]">
+              <h3 className="font-serif text-2xl font-semibold text-ink">
                 {activeModal === "history" && "Historial de lecturas"}
                 {activeModal === "privacy" && "Privacidad y almacenamiento"}
                 {activeModal === "about" && "Acerca de FactosdeJesús"}
@@ -702,7 +776,7 @@ export function ProfileSettingsView({
                 type="button"
                 onClick={() => setActiveModal(null)}
                 aria-label="Cerrar ventana"
-                className="min-h-[36px] min-w-[36px] -mr-1 flex items-center justify-center rounded-lg text-[#5C5246] hover:bg-[#F3EDE2]"
+                className="min-h-[36px] min-w-[36px] -mr-1 flex items-center justify-center rounded-lg text-umber hover:bg-parchment"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -710,14 +784,14 @@ export function ProfileSettingsView({
 
             {activeModal === "history" && (
               <div className="mt-4 space-y-3">
-                <p className="text-sm text-[#5C5246]">
+                <p className="text-sm text-umber">
                   Has completado{" "}
-                  <strong className="text-[#1F1A14] tabular-nums">
+                  <strong className="text-ink tabular-nums">
                     {completedIds.length} de {DEVOTIONALS.length}
                   </strong>{" "}
                   lecturas devocionales disponibles.
                 </p>
-                <ul className="divide-y divide-[#EAE2D6] border-y border-[#EAE2D6]">
+                <ul className="divide-y divide-hairline border-y border-hairline">
                   {DEVOTIONALS.map((entry) => {
                     const done = completedIds.includes(entry.id);
                     return (
@@ -725,12 +799,10 @@ export function ProfileSettingsView({
                         key={entry.id}
                         className="py-2.5 flex items-center justify-between gap-3 text-sm"
                       >
-                        <span className="text-[#1F1A14] truncate">
-                          {entry.title}
-                        </span>
+                        <span className="text-ink truncate">{entry.title}</span>
                         <span
                           className={`text-xs font-medium shrink-0 ${
-                            done ? "text-[#805C1B]" : "text-[#847868]"
+                            done ? "text-gold-deep" : "text-stone"
                           }`}
                         >
                           {done ? "Completado" : "Pendiente"}
@@ -744,7 +816,7 @@ export function ProfileSettingsView({
 
             {activeModal === "privacy" && (
               <div className="mt-4 space-y-4">
-                <p className="text-sm leading-relaxed text-[#5C5246]">
+                <p className="text-sm leading-relaxed text-umber">
                   Tu perfil, tu selección de traducción bíblica (RVR1960, NVI,
                   LBLA) y tus reflexiones personales se guardan exclusivamente en
                   el almacenamiento local de tu navegador. Las preguntas de
@@ -757,7 +829,7 @@ export function ProfileSettingsView({
                     onResetDefaults();
                     setActiveModal(null);
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] hover:border-[#A67C2E] text-xs font-semibold text-[#1F1A14]"
+                  className="min-h-[40px] px-4 py-2 rounded-xl border border-limestone bg-alabaster hover:border-gold text-xs font-semibold text-ink"
                 >
                   Restablecer ajustes predeterminados
                 </button>
@@ -765,9 +837,9 @@ export function ProfileSettingsView({
             )}
 
             {activeModal === "about" && (
-              <div className="mt-4 space-y-3 text-sm leading-relaxed text-[#5C5246]">
+              <div className="mt-4 space-y-3 text-sm leading-relaxed text-umber">
                 <p>
-                  <strong className="text-[#1F1A14]">FactosdeJesús</strong> reúne
+                  <strong className="text-ink">FactosdeJesús</strong> reúne
                   lectura devocional diaria, diario de reflexiones y consulta
                   histórica sobre la vida de Jesús de Nazaret en el siglo I.
                 </p>
@@ -781,7 +853,7 @@ export function ProfileSettingsView({
 
             {activeModal === "signout" && (
               <div className="mt-4 space-y-5">
-                <p className="text-sm leading-relaxed text-[#5C5246]">
+                <p className="text-sm leading-relaxed text-umber">
                   Puedes volver a entrar en cualquier momento con tus ajustes y
                   reflexiones intactas en este dispositivo.
                 </p>
@@ -789,7 +861,7 @@ export function ProfileSettingsView({
                   <button
                     type="button"
                     onClick={() => setActiveModal(null)}
-                    className="min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium text-[#5C5246] hover:bg-[#F3EDE2]"
+                    className="min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium text-umber hover:bg-parchment"
                   >
                     Cancelar
                   </button>
@@ -812,7 +884,7 @@ export function ProfileSettingsView({
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#1F1A14] text-[#FAF7F2] text-xs font-semibold"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-ink text-cta-ink text-xs font-semibold"
                 >
                   Entendido
                 </button>

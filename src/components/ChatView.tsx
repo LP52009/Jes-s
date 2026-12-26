@@ -53,7 +53,7 @@ function renderFormattedContent(content: string, largeFont: boolean) {
       return (
         <h3
           key={idx}
-          className="font-serif text-xl font-semibold text-[#1F1A14] mt-5 mb-2 first:mt-0"
+          className="font-serif text-xl font-semibold text-ink mt-5 mb-2 first:mt-0"
         >
           {cleanHeading}
         </h3>
@@ -65,7 +65,7 @@ function renderFormattedContent(content: string, largeFont: boolean) {
         key={idx}
         className={`${
           largeFont ? "text-base sm:text-[17px]" : "text-[15px]"
-        } leading-relaxed text-[#2C251D] mb-3.5 last:mb-0 whitespace-pre-line`}
+        } leading-relaxed text-prose mb-3.5 last:mb-0 whitespace-pre-line`}
       >
         {paragraph.replace(/\*\*/g, "")}
       </p>
@@ -95,7 +95,7 @@ export function ChatView({
 
   const recorder = useVoiceRecorder();
   const tts = useTTSPlayer();
-  const activeVoice: VoiceName = settings.voiceName || "Kore";
+  const activeVoice: VoiceName = settings.voiceName || "device";
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -159,6 +159,7 @@ export function ChatView({
     }
     tts.stop();
     void recorder.startRecording({
+      preferDevice: true,
       onTranscript: (text) => {
         setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
       },
@@ -178,19 +179,19 @@ export function ChatView({
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Main Conversation Column */}
-        <div className="lg:col-span-8 flex flex-col min-h-[calc(100vh-11rem)] bg-[#FDFBF7] border border-[#E5DDD0] rounded-2xl overflow-hidden">
+        <div className="lg:col-span-8 flex flex-col min-h-[calc(100vh-11rem)] bg-ivory border border-limestone rounded-2xl overflow-hidden">
           {/* Conversation header */}
-          <div className="px-5 sm:px-7 py-4 border-b border-[#EAE2D6] flex flex-wrap items-center justify-between gap-3">
+          <div className="px-5 sm:px-7 py-4 border-b border-hairline flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1F1A14] leading-tight">
+              <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-ink leading-tight">
                 FactosdeJesús Chat
               </h1>
-              <p className="text-xs sm:text-sm text-[#847868] mt-1">
+              <p className="text-xs sm:text-sm text-stone mt-1">
                 <span>Conversación bíblica e histórica</span>
                 <span aria-hidden="true" className="mx-1.5">
                   ·
                 </span>
-                <span className="font-medium text-[#5C5246]">
+                <span className="font-medium text-umber">
                   {settings.translation}
                 </span>
               </p>
@@ -198,7 +199,7 @@ export function ChatView({
             <button
               type="button"
               onClick={onOpenProfile}
-              className="lg:hidden min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E5DDD0] text-xs font-medium text-[#5C5246] hover:text-[#1F1A14] hover:border-[#DFC99B] flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+              className="lg:hidden min-h-[40px] px-3 py-1.5 rounded-xl border border-limestone text-xs font-medium text-umber hover:text-ink hover:border-gold-line flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Ajustes</span>
@@ -209,13 +210,13 @@ export function ChatView({
           <div className="flex-1 px-5 sm:px-7 py-6 space-y-6 overflow-y-auto">
             {messages.length === 0 ? (
               <div className="py-4 sm:py-8">
-                <p className="text-xs tracking-widest uppercase text-[#847868] font-medium">
+                <p className="text-xs tracking-widest uppercase text-stone font-medium">
                   Estudio guiado de los Evangelios
                 </p>
-                <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1F1A14] mt-2 max-w-xl [text-wrap:balance]">
+                <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-ink mt-2 max-w-xl [text-wrap:balance]">
                   Pregunta sobre la vida, el contexto y las palabras de Jesús
                 </h2>
-                <p className="text-[15px] leading-relaxed text-[#5C5246] mt-3 max-w-xl">
+                <p className="text-[15px] leading-relaxed text-umber mt-3 max-w-xl">
                   Explora datos históricos de Galilea y Judea en el siglo I, el
                   trasfondo de las parábolas y pasajes citados según tu
                   traducción activa ({settings.translation}).
@@ -227,12 +228,12 @@ export function ChatView({
                       key={item.title}
                       type="button"
                       onClick={() => onSendMessage(item.question)}
-                      className="p-4 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] hover:border-[#A67C2E] text-left transition-colors duration-150 flex flex-col justify-between gap-2"
+                      className="p-4 rounded-xl bg-alabaster border border-limestone hover:border-gold text-left transition-colors duration-150 flex flex-col justify-between gap-2"
                     >
-                      <span className="text-sm font-semibold text-[#1F1A14]">
+                      <span className="text-sm font-semibold text-ink">
                         {item.title}
                       </span>
-                      <span className="text-xs leading-relaxed text-[#5C5246]">
+                      <span className="text-xs leading-relaxed text-umber">
                         {item.question}
                       </span>
                     </button>
@@ -248,7 +249,7 @@ export function ChatView({
                 if (isUser) {
                   return (
                     <div key={msg.id} className="flex justify-end">
-                      <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 sm:px-5 py-3.5 bg-[#F3EDE2] text-[#1F1A14]">
+                      <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 sm:px-5 py-3.5 bg-parchment text-ink">
                         <p
                           className={`${
                             settings.largeReadingFont ? "text-base" : "text-[15px]"
@@ -264,10 +265,10 @@ export function ChatView({
                 return (
                   <article
                     key={msg.id}
-                    className="py-5 border-t border-[#EAE2D6] first:border-t-0 first:pt-1"
+                    className="py-5 border-t border-hairline first:border-t-0 first:pt-1"
                   >
-                    <div className="flex items-center gap-2 text-xs text-[#847868] mb-3">
-                      <span className="font-semibold text-[#805C1B]">
+                    <div className="flex items-center gap-2 text-xs text-stone mb-3">
+                      <span className="font-semibold text-gold-deep">
                         FactosdeJesús
                       </span>
                       <span aria-hidden="true">·</span>
@@ -293,8 +294,8 @@ export function ChatView({
                         }
                         className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                           tts.activeId === msg.id && (tts.isLoading || tts.isSpeaking)
-                            ? "bg-[#1F1A14] text-[#FAF7F2]"
-                            : "text-[#5C5246] hover:text-[#1F1A14] hover:bg-[#F3EDE2]"
+                            ? "bg-ink text-cta-ink"
+                            : "text-umber hover:text-ink hover:bg-parchment"
                         }`}
                       >
                         {tts.activeId === msg.id && tts.isLoading ? (
@@ -318,11 +319,11 @@ export function ChatView({
                       <button
                         type="button"
                         onClick={() => handleCopy(msg)}
-                        className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-[#5C5246] hover:text-[#1F1A14] hover:bg-[#F3EDE2] flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-umber hover:text-ink hover:bg-parchment flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         {isCopied ? (
                           <>
-                            <Check className="w-3.5 h-3.5 text-[#805C1B]" />
+                            <Check className="w-3.5 h-3.5 text-gold-deep" />
                             <span>Copiado</span>
                           </>
                         ) : (
@@ -339,8 +340,8 @@ export function ChatView({
                         onClick={() => onSaveToReflections(msg)}
                         className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                           isSaved
-                            ? "bg-[#F5ECD8] text-[#805C1B]"
-                            : "text-[#5C5246] hover:text-[#1F1A14] hover:bg-[#F3EDE2]"
+                            ? "bg-gold-soft text-gold-deep"
+                            : "text-umber hover:text-ink hover:bg-parchment"
                         }`}
                       >
                         {isSaved ? (
@@ -363,11 +364,11 @@ export function ChatView({
 
             {isSending &&
               messages[messages.length - 1]?.role !== "assistant" && (
-                <div className="py-4 border-t border-[#EAE2D6]">
-                  <p className="text-xs font-semibold text-[#805C1B] mb-2">
+                <div className="py-4 border-t border-hairline">
+                  <p className="text-xs font-semibold text-gold-deep mb-2">
                     FactosdeJesús
                   </p>
-                  <p className="text-sm text-[#847868]">
+                  <p className="text-sm text-stone">
                     Consultando pasajes y contexto histórico...
                   </p>
                 </div>
@@ -376,13 +377,13 @@ export function ChatView({
             {errorMessage && (
               <div
                 role="alert"
-                className="p-4 rounded-xl bg-[#FDF4F2] border border-[#E6C8C2] flex flex-wrap items-center justify-between gap-3"
+                className="p-4 rounded-xl bg-danger-bg border border-danger-border flex flex-wrap items-center justify-between gap-3"
               >
-                <p className="text-sm text-[#7A2E24]">{errorMessage}</p>
+                <p className="text-sm text-danger-text">{errorMessage}</p>
                 <button
                   type="button"
                   onClick={onRetryLast}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#7A2E24] text-white text-xs font-medium flex items-center gap-1.5 hover:bg-[#5E221A] transition-colors whitespace-nowrap"
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#8C3428] text-white text-xs font-medium flex items-center gap-1.5 hover:bg-[#70281E] transition-colors whitespace-nowrap"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Reintentar</span>
@@ -396,12 +397,12 @@ export function ChatView({
           {/* Composer */}
           <form
             onSubmit={handleSubmit}
-            className="p-4 sm:px-7 sm:py-5 border-t border-[#EAE2D6] bg-[#FAF7F2]/80 space-y-2.5"
+            className="p-4 sm:px-7 sm:py-5 border-t border-hairline bg-alabaster/80 space-y-2.5"
           >
             {(recorder.error || tts.error) && (
               <div
                 role="alert"
-                className="px-3.5 py-2 rounded-xl bg-[#FDF4F2] border border-[#E6C8C2] text-xs text-[#7A2E24] flex items-center justify-between gap-2"
+                className="px-3.5 py-2 rounded-xl bg-danger-bg border border-danger-border text-xs text-danger-text flex items-center justify-between gap-2"
               >
                 <span>{recorder.error || tts.error}</span>
                 <button
@@ -411,7 +412,7 @@ export function ChatView({
                     tts.clearError();
                   }}
                   aria-label="Cerrar aviso de voz"
-                  className="p-1 rounded-md hover:bg-[#F5DDD9]"
+                  className="p-1 rounded-md hover:opacity-80"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -419,13 +420,13 @@ export function ChatView({
             )}
 
             {tts.notice && !recorder.error && !tts.error && (
-              <div className="px-3.5 py-2 rounded-xl bg-[#F5ECD8]/80 border border-[#DFC99B] text-xs text-[#805C1B] flex items-center justify-between gap-2">
+              <div className="px-3.5 py-2 rounded-xl bg-gold-soft/80 border border-gold-line text-xs text-gold-deep flex items-center justify-between gap-2">
                 <span>{tts.notice}</span>
                 <button
                   type="button"
                   onClick={() => tts.clearError()}
                   aria-label="Cerrar aviso"
-                  className="p-1 rounded-md hover:bg-[#E8D6B0]"
+                  className="p-1 rounded-md hover:opacity-80"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -433,12 +434,12 @@ export function ChatView({
             )}
 
             {recorder.isRecording ? (
-              <div className="flex items-center gap-3 bg-[#1F1A14] text-[#FAF7F2] rounded-2xl px-4 py-2.5 min-h-[60px]">
+              <div className="flex items-center gap-3 bg-ink text-cta-ink rounded-2xl px-4 py-2.5 min-h-[60px]">
                 <button
                   type="button"
                   onClick={recorder.cancelRecording}
                   aria-label="Cancelar grabación"
-                  className="min-h-[40px] min-w-[40px] rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors shrink-0"
+                  className="min-h-[40px] min-w-[40px] rounded-xl bg-current/10 hover:bg-current/20 flex items-center justify-center transition-colors shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -448,7 +449,7 @@ export function ChatView({
                     (mult, idx) => (
                       <span
                         key={idx}
-                        className="w-1 rounded-full bg-[#DFC99B] transition-all duration-75"
+                        className="w-1 rounded-full bg-gold transition-all duration-75"
                         style={{
                           height: `${Math.max(4, Math.round(6 + recorder.audioLevel * 24 * mult))}px`,
                         }}
@@ -457,7 +458,7 @@ export function ChatView({
                   )}
                 </div>
 
-                <span className="text-xs font-medium tabular-nums text-[#DFC99B] shrink-0">
+                <span className="text-xs font-medium tabular-nums text-gold shrink-0">
                   {formatDuration(recorder.durationSec)}
                 </span>
 
@@ -465,14 +466,14 @@ export function ChatView({
                   type="button"
                   onClick={recorder.stopRecording}
                   aria-label="Detener y transcribir audio"
-                  className="min-h-[42px] px-3.5 rounded-xl bg-[#A67C2E] hover:bg-[#805C1B] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0"
+                  className="min-h-[42px] px-3.5 rounded-xl bg-gold hover:opacity-90 text-accent-ink text-xs font-semibold flex items-center gap-1.5 transition-opacity shrink-0"
                 >
                   <Check className="w-4 h-4" />
                   <span>Listo</span>
                 </button>
               </div>
             ) : (
-              <div className="flex items-end gap-2 bg-[#FDFBF7] border border-[#DFD5C5] focus-within:border-[#A67C2E] rounded-2xl px-3.5 py-2 transition-colors">
+              <div className="flex items-end gap-2 bg-ivory border border-inputline focus-within:border-gold rounded-2xl px-3.5 py-2 transition-colors">
                 <textarea
                   rows={1}
                   value={draft}
@@ -485,7 +486,7 @@ export function ChatView({
                   }
                   disabled={recorder.isTranscribing}
                   aria-label="Escribe tu consulta para FactosdeJesús"
-                  className="flex-1 bg-transparent resize-none text-[15px] text-[#1F1A14] placeholder:text-[#968978] focus:outline-none py-2 px-1 max-h-32 disabled:opacity-70"
+                  className="flex-1 bg-transparent resize-none text-[15px] text-ink placeholder:text-stone focus:outline-none py-2 px-1 max-h-32 disabled:opacity-70"
                 />
 
                 <button
@@ -494,10 +495,10 @@ export function ChatView({
                   disabled={isSending || recorder.isTranscribing}
                   aria-label="Dictar pregunta con micrófono"
                   title="Hablar con el micrófono"
-                  className="min-h-[42px] min-w-[42px] rounded-xl text-[#5C5246] hover:text-[#1F1A14] hover:bg-[#F3EDE2] disabled:opacity-40 flex items-center justify-center transition-colors shrink-0"
+                  className="min-h-[42px] min-w-[42px] rounded-xl text-umber hover:text-ink hover:bg-parchment disabled:opacity-40 flex items-center justify-center transition-colors shrink-0"
                 >
                   {recorder.isTranscribing ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-[#805C1B]" />
+                    <Loader2 className="w-4 h-4 animate-spin text-gold-deep" />
                   ) : (
                     <Mic className="w-5 h-5" strokeWidth={1.75} />
                   )}
@@ -508,7 +509,7 @@ export function ChatView({
                     type="submit"
                     disabled={!draft.trim() || isSending}
                     aria-label="Enviar consulta"
-                    className="min-h-[42px] min-w-[42px] rounded-xl bg-[#A67C2E] text-white hover:bg-[#805C1B] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors shrink-0"
+                    className="min-h-[42px] min-w-[42px] rounded-xl bg-gold text-accent-ink hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-opacity shrink-0"
                   >
                     <ArrowUp className="w-5 h-5" strokeWidth={2} />
                   </button>
@@ -519,7 +520,7 @@ export function ChatView({
                     disabled={isSending || recorder.isTranscribing}
                     aria-label="Iniciar conversación por voz"
                     title="Modo voz (hablar y escuchar)"
-                    className="min-h-[42px] min-w-[42px] rounded-xl bg-[#1F1A14] text-[#FAF7F2] hover:bg-[#332B22] disabled:opacity-40 flex items-center justify-center transition-colors shrink-0"
+                    className="min-h-[42px] min-w-[42px] rounded-xl bg-ink text-cta-ink hover:opacity-90 disabled:opacity-40 flex items-center justify-center transition-opacity shrink-0"
                   >
                     <AudioLines className="w-5 h-5" strokeWidth={1.85} />
                   </button>
@@ -531,35 +532,35 @@ export function ChatView({
 
         {/* Desktop Study Context Rail */}
         <aside className="hidden lg:flex lg:col-span-4 flex-col gap-6">
-          <div className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#E5DDD0]">
-            <h2 className="font-serif text-xl font-semibold text-[#1F1A14]">
+          <div className="p-6 rounded-2xl bg-ivory border border-limestone">
+            <h2 className="font-serif text-xl font-semibold text-ink">
               Preferencias de estudio
             </h2>
-            <p className="text-xs text-[#847868] mt-1">
+            <p className="text-xs text-stone mt-1">
               Sincronizadas desde Perfil y Ajustes
             </p>
 
-            <dl className="mt-5 divide-y divide-[#EAE2D6] text-sm">
+            <dl className="mt-5 divide-y divide-hairline text-sm">
               <div className="py-3 flex items-center justify-between gap-4">
-                <dt className="text-[#5C5246]">Traducción bíblica</dt>
-                <dd className="font-semibold text-[#1F1A14]">
+                <dt className="text-umber">Traducción bíblica</dt>
+                <dd className="font-semibold text-ink">
                   {settings.translation}
                 </dd>
               </div>
               <div className="py-3 flex items-center justify-between gap-4">
-                <dt className="text-[#5C5246]">Contexto histórico</dt>
-                <dd className="font-medium text-[#1F1A14]">
+                <dt className="text-umber">Contexto histórico</dt>
+                <dd className="font-medium text-ink">
                   {settings.showHistoricalNotes ? "Activado" : "Oculto"}
                 </dd>
               </div>
               <div className="py-3 flex items-center justify-between gap-4">
-                <dt className="text-[#5C5246]">Citas verificadas</dt>
-                <dd className="font-medium text-[#1F1A14]">
+                <dt className="text-umber">Citas verificadas</dt>
+                <dd className="font-medium text-ink">
                   {settings.includeScriptureRefs ? "Activadas" : "Narrativas"}
                 </dd>
               </div>
               <div className="py-3 flex items-center justify-between gap-4">
-                <dt className="text-[#5C5246]">Voz del asistente</dt>
+                <dt className="text-umber">Voz del asistente</dt>
                 <dd>
                   <select
                     aria-label="Voz del asistente"
@@ -567,7 +568,7 @@ export function ChatView({
                     onChange={(e) =>
                       onUpdateSettings({ voiceName: e.target.value as VoiceName })
                     }
-                    className="px-2 py-1 rounded-lg bg-[#FAF7F2] border border-[#E5DDD0] text-xs font-semibold text-[#1F1A14] focus:border-[#A67C2E] focus:outline-none"
+                    className="px-2 py-1 rounded-lg bg-alabaster border border-limestone text-xs font-semibold text-ink focus:border-gold focus:outline-none"
                   >
                     {VOICE_OPTIONS.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -583,26 +584,26 @@ export function ChatView({
               <button
                 type="button"
                 onClick={onOpenVoiceMode}
-                className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#1F1A14] hover:bg-[#332B22] text-[#FAF7F2] text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-ink hover:opacity-90 text-cta-ink text-xs font-semibold flex items-center justify-center gap-2 transition-opacity"
               >
-                <AudioLines className="w-4 h-4 text-[#DFC99B]" />
+                <AudioLines className="w-4 h-4 text-gold" />
                 <span>Conversar por voz</span>
               </button>
               <button
                 type="button"
                 onClick={onOpenProfile}
-                className="w-full min-h-[42px] px-4 py-2 rounded-xl border border-[#DFC99B] bg-[#F5ECD8]/50 hover:bg-[#F5ECD8] text-xs font-semibold text-[#805C1B] transition-colors"
+                className="w-full min-h-[42px] px-4 py-2 rounded-xl border border-gold-line bg-gold-soft/55 hover:bg-gold-soft text-xs font-semibold text-gold-deep transition-colors"
               >
                 Cambiar traducción o preferencias
               </button>
             </div>
           </div>
 
-          <div className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#E5DDD0]">
-            <h2 className="font-serif text-xl font-semibold text-[#1F1A14]">
+          <div className="p-6 rounded-2xl bg-ivory border border-limestone">
+            <h2 className="font-serif text-xl font-semibold text-ink">
               Temas sugeridos
             </h2>
-            <div className="mt-4 divide-y divide-[#EAE2D6]">
+            <div className="mt-4 divide-y divide-hairline">
               {INITIAL_STARTER_PROMPTS.map((item) => (
                 <button
                   key={item.title}
@@ -611,10 +612,10 @@ export function ChatView({
                   onClick={() => onSendMessage(item.question)}
                   className="w-full py-3 text-left group disabled:opacity-50"
                 >
-                  <p className="text-sm font-medium text-[#1F1A14] group-hover:text-[#805C1B] transition-colors">
+                  <p className="text-sm font-medium text-ink group-hover:text-gold-deep transition-colors">
                     {item.title}
                   </p>
-                  <p className="text-xs text-[#847868] mt-1 line-clamp-2">
+                  <p className="text-xs text-stone mt-1 line-clamp-2">
                     {item.question}
                   </p>
                 </button>

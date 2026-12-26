@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { AppInstallModal, OfflineIndicator } from "./components/AppInstallModal";
+import {
+  AppInstallModal,
+  MobileInstallBanner,
+  OfflineIndicator,
+} from "./components/AppInstallModal";
 import { ChatView } from "./components/ChatView";
 import { DevotionalView } from "./components/DevotionalView";
 import { HeaderShell } from "./components/HeaderShell";
@@ -37,9 +41,27 @@ const DEFAULT_SETTINGS: ReadingSettings = {
   showHistoricalNotes: true,
   largeReadingFont: false,
   includeScriptureRefs: true,
-  voiceName: "Kore",
+  voiceName: "device",
   autoReadReplies: false,
+  theme: "light",
 };
+
+const VOICE_MIGRATION_KEY = "factos_voice_unlimited_v1";
+
+function getInitialTheme(): "light" | "dark" {
+  try {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches
+    ) {
+      return "dark";
+    }
+  } catch {
+    // Ignore
+  }
+  return "light";
+}
 
 const DEFAULT_REFLECTIONS: SavedReflection[] = [
   {
@@ -101,10 +123,23 @@ export default function App() {
     }
     return loaded;
   });
-  const [settings, setSettings] = useState<ReadingSettings>(() => ({
-    ...DEFAULT_SETTINGS,
-    ...loadJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS),
-  }));
+  const [settings, setSettings] = useState<ReadingSettings>(() => {
+    const saved = loadJson<Partial<ReadingSettings>>(STORAGE_KEYS.settings, {});
+    const merged: ReadingSettings = {
+      ...DEFAULT_SETTINGS,
+      theme: getInitialTheme(),
+      ...saved,
+    };
+    try {
+      if (!window.localStorage.getItem(VOICE_MIGRATION_KEY)) {
+        window.localStorage.setItem(VOICE_MIGRATION_KEY, "1");
+        merged.voiceName = "device";
+      }
+    } catch {
+      merged.voiceName = "device";
+    }
+    return merged;
+  });
   const [reflections, setReflections] = useState<SavedReflection[]>(() =>
     loadJson(STORAGE_KEYS.reflections, DEFAULT_REFLECTIONS)
   );
@@ -118,6 +153,28 @@ export default function App() {
   const [savedMessageIds, setSavedMessageIds] = useState<string[]>([]);
   const [isSending, setIsSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
+
+  const activeTheme = settings.theme === "dark" ? "dark" : "light";
+
+  const handleToggleTheme = () => {
+    setSettings((prev) => ({
+      ...prev,
+      theme: prev.theme === "dark" ? "light" : "dark",
+    }));
+  };
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (activeTheme === "dark") {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute("content", activeTheme === "dark" ? "#14110E" : "#FAF7F2");
+    }
+  }, [activeTheme]);
 
   useEffect(() => {
     try {
@@ -443,24 +500,24 @@ export default function App() {
 
   if (!profile.isSignedIn) {
     return (
-      <div className="min-h-screen bg-[#FAF7F2] text-[#1F1A14] flex flex-col">
-        <header className="h-16 border-b border-[#E5DDD0] px-6 flex items-center justify-between max-w-6xl w-full mx-auto">
-          <span className="font-serif text-2xl font-semibold text-[#1F1A14]">
+      <div className="min-h-screen bg-alabaster text-ink flex flex-col">
+        <header className="h-16 border-b border-limestone px-6 flex items-center justify-between max-w-6xl w-full mx-auto">
+          <span className="font-serif text-2xl font-semibold text-ink">
             FactosdeJesús
           </span>
         </header>
 
         <main className="flex-1 flex items-center justify-center p-6">
-          <div className="w-full max-w-md rounded-2xl bg-[#FDFBF7] border border-[#E5DDD0] p-8 text-center">
-            <p className="text-xs tracking-widest uppercase text-[#847868] font-medium">
+          <div className="w-full max-w-md rounded-2xl bg-ivory border border-limestone p-8 text-center">
+            <p className="text-xs tracking-widest uppercase text-stone font-medium">
               Sesión cerrada
             </p>
-            <h1 className="font-serif text-3xl font-semibold text-[#1F1A14] mt-2">
+            <h1 className="font-serif text-3xl font-semibold text-ink mt-2">
               {profile.name === "Crear nombre de usuario"
                 ? "Hasta pronto"
                 : `Hasta pronto, ${profile.name.split(" ")[0]}`}
             </h1>
-            <p className="text-sm leading-relaxed text-[#5C5246] mt-3">
+            <p className="text-sm leading-relaxed text-umber mt-3">
               Tus preferencias de lectura ({settings.translation}) y reflexiones
               permanecen resguardadas en este dispositivo.
             </p>
@@ -468,7 +525,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleSignIn}
-              className="mt-7 w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-[#A67C2E] text-white hover:bg-[#805C1B] text-sm font-semibold transition-colors"
+              className="mt-7 w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-gold text-accent-ink hover:bg-gold-deep text-sm font-semibold transition-colors"
             >
               Volver a iniciar sesión
             </button>
@@ -479,13 +536,15 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#1F1A14] flex flex-col">
+    <div className="min-h-screen bg-alabaster text-ink flex flex-col">
       <HeaderShell
         activeScreen={activeScreen}
         onSelectScreen={setActiveScreen}
         onOpenDrawer={() => setIsDrawerOpen(true)}
         onNewChat={handleNewChat}
         onOpenQRModal={() => setIsQRModalOpen(true)}
+        theme={activeTheme}
+        onToggleTheme={handleToggleTheme}
       />
 
       <NavigationDrawer
@@ -496,6 +555,8 @@ export default function App() {
         translation={settings.translation}
         profile={profile}
         onOpenQRModal={() => setIsQRModalOpen(true)}
+        theme={activeTheme}
+        onToggleTheme={handleToggleTheme}
       />
 
       <main className="flex-1">
@@ -555,10 +616,13 @@ export default function App() {
         isOpen={isQRModalOpen}
         onClose={() => setIsQRModalOpen(false)}
       />
+      {!isVoiceModeOpen && (
+        <MobileInstallBanner onOpenQRModal={() => setIsQRModalOpen(true)} />
+      )}
       <VoiceModeModal
         isOpen={isVoiceModeOpen}
         onClose={() => setIsVoiceModeOpen(false)}
-        voice={settings.voiceName || "Kore"}
+        voice={settings.voiceName || "device"}
         onChangeVoice={(voiceName) =>
           setSettings((prev) => ({ ...prev, voiceName }))
         }

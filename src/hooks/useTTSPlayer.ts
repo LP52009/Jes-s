@@ -144,6 +144,21 @@ export function useTTSPlayer() {
   }, []);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      // Trigger initial voice loading in Chromium browsers
+      window.speechSynthesis.getVoices();
+      const handleVoicesChanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+      window.speechSynthesis.addEventListener?.("voiceschanged", handleVoicesChanged);
+      return () => {
+        window.speechSynthesis.removeEventListener?.("voiceschanged", handleVoicesChanged);
+        stop();
+        if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+          void audioCtxRef.current.close().catch(() => {});
+        }
+      };
+    }
     return () => {
       stop();
       if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
@@ -239,8 +254,8 @@ export function useTTSPlayer() {
 
       const token = playTokenRef.current;
 
-      // Immediate unlimited device voice if user explicitly selected it
-      if (options.voice === "device") {
+      // Immediate unlimited device voice (default) — no quota or API limit
+      if (!options.voice || options.voice === "device") {
         const started = speakWithDeviceVoice(token, text, options);
         if (!started) {
           setError("Tu navegador no tiene soporte de voz integrado.");

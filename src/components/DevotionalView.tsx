@@ -96,7 +96,7 @@ export function DevotionalView({
         <div
           role="tablist"
           aria-label="Seleccionar lectura diaria"
-          className="flex items-center gap-1.5 p-1 rounded-xl bg-[#F3EDE2] border border-[#E5DDD0] overflow-x-auto"
+          className="flex items-center gap-1.5 p-1 rounded-xl bg-parchment border border-limestone overflow-x-auto"
         >
           {DEVOTIONALS.map((entry) => {
             const active = entry.id === current.id;
@@ -109,8 +109,8 @@ export function DevotionalView({
                 onClick={() => setSelectedId(entry.id)}
                 className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                   active
-                    ? "bg-[#FDFBF7] text-[#1F1A14] shadow-xs"
-                    : "text-[#5C5246] hover:text-[#1F1A14]"
+                    ? "bg-ivory text-ink shadow-xs"
+                    : "text-umber hover:text-ink"
                 }`}
               >
                 {entry.dayLabel}
@@ -122,7 +122,7 @@ export function DevotionalView({
         <button
           type="button"
           onClick={onOpenProfile}
-          className="text-xs font-medium text-[#805C1B] hover:underline whitespace-nowrap"
+          className="text-xs font-medium text-gold-deep hover:underline whitespace-nowrap"
         >
           Traducción activa: {settings.translation}
         </button>
@@ -131,7 +131,7 @@ export function DevotionalView({
       {/* Main 2-column Editorial Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Daily Devotional Reading */}
-        <article className="lg:col-span-7 bg-[#FDFBF7] border border-[#E5DDD0] rounded-2xl overflow-hidden">
+        <article className="lg:col-span-7 bg-ivory border border-limestone rounded-2xl overflow-hidden">
           {/* Hero visual */}
           <div className="relative h-56 sm:h-68 bg-[#2C241B] overflow-hidden">
             {!heroFailed ? (
@@ -170,14 +170,14 @@ export function DevotionalView({
           {/* Reading body */}
           <div className="p-6 sm:p-8">
             {/* Scripture pull quote with top/bottom hairline dividers */}
-            <div className="py-6 border-y border-[#EAE2D6]">
-              <div className="flex items-center justify-between gap-2 text-xs text-[#847868] mb-3">
-                <span className="font-semibold text-[#805C1B]">
+            <div className="py-6 border-y border-hairline">
+              <div className="flex items-center justify-between gap-2 text-xs text-stone mb-3">
+                <span className="font-semibold text-gold-deep">
                   {current.reference}
                 </span>
                 <span>{settings.translation}</span>
               </div>
-              <blockquote className="font-serif italic text-xl sm:text-2xl leading-relaxed text-[#1F1A14]">
+              <blockquote className="font-serif italic text-xl sm:text-2xl leading-relaxed text-ink">
                 “{current.verses[settings.translation]}”
               </blockquote>
             </div>
@@ -185,26 +185,26 @@ export function DevotionalView({
             {/* Historical & archaeological note */}
             <div className="mt-6">
               <div className="flex items-center justify-between gap-4">
-                <h2 className="text-xs font-semibold tracking-wider uppercase text-[#805C1B]">
+                <h2 className="text-xs font-semibold tracking-wider uppercase text-gold-deep">
                   Contexto histórico
                 </h2>
                 <button
                   type="button"
                   onClick={() => setLocalHistoricalOpen((prev) => !prev)}
-                  className="text-xs font-medium text-[#5C5246] hover:text-[#1F1A14]"
+                  className="text-xs font-medium text-umber hover:text-ink"
                 >
                   {showHistorical ? "Ocultar nota" : "Ver nota histórica"}
                 </button>
               </div>
               {showHistorical && (
-                <div className="mt-3 p-4 sm:p-5 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0]">
-                  <p className="font-serif text-lg font-semibold text-[#1F1A14]">
+                <div className="mt-3 p-4 sm:p-5 rounded-xl bg-alabaster border border-limestone">
+                  <p className="font-serif text-lg font-semibold text-ink">
                     {current.historicalFactTitle}
                   </p>
                   <p
                     className={`${
                       settings.largeReadingFont ? "text-base" : "text-sm"
-                    } leading-relaxed text-[#5C5246] mt-2`}
+                    } leading-relaxed text-umber mt-2`}
                   >
                     {current.historicalFact}
                   </p>
@@ -221,9 +221,9 @@ export function DevotionalView({
                     settings.largeReadingFont
                       ? "text-base sm:text-[17px]"
                       : "text-[15px]"
-                  } leading-relaxed text-[#2C251D] ${
+                  } leading-relaxed text-prose ${
                     idx === 0
-                      ? "first-letter:font-serif first-letter:text-4xl first-letter:font-semibold first-letter:float-left first-letter:mr-2.5 first-letter:leading-none first-letter:text-[#805C1B]"
+                      ? "first-letter:font-serif first-letter:text-4xl first-letter:font-semibold first-letter:float-left first-letter:mr-2.5 first-letter:leading-none first-letter:text-gold-deep"
                       : ""
                   }`}
                 >
@@ -233,24 +233,24 @@ export function DevotionalView({
             </div>
 
             {/* Contemplative prompt */}
-            <div className="mt-7 pt-6 border-t border-[#EAE2D6]">
-              <p className="text-xs font-semibold tracking-wider uppercase text-[#847868]">
+            <div className="mt-7 pt-6 border-t border-hairline">
+              <p className="text-xs font-semibold tracking-wider uppercase text-stone">
                 Pregunta para meditar
               </p>
-              <p className="font-serif italic text-lg text-[#1F1A14] mt-2">
+              <p className="font-serif italic text-lg text-ink mt-2">
                 {current.prayerPrompt}
               </p>
             </div>
 
             {/* Action bar */}
-            <div className="mt-7 pt-5 border-t border-[#EAE2D6] flex flex-wrap items-center gap-3">
+            <div className="mt-7 pt-5 border-t border-hairline flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => onToggleComplete(current.id)}
                 className={`min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 transition-colors whitespace-nowrap ${
                   isCompleted
-                    ? "bg-[#F5ECD8] text-[#805C1B] border border-[#DFC99B]"
-                    : "bg-[#A67C2E] text-white hover:bg-[#805C1B]"
+                    ? "bg-gold-soft text-gold-deep border border-gold-line"
+                    : "bg-gold text-accent-ink hover:opacity-90"
                 }`}
               >
                 <Check className="w-4 h-4" strokeWidth={2} />
@@ -268,9 +268,9 @@ export function DevotionalView({
                     `Explícame con más detalle histórico el pasaje de ${current.reference} (${current.title}).`
                   )
                 }
-                className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] hover:border-[#DFC99B] text-sm font-medium text-[#1F1A14] flex items-center gap-2 transition-colors whitespace-nowrap"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl border border-limestone bg-alabaster hover:border-gold-line text-sm font-medium text-ink flex items-center gap-2 transition-colors whitespace-nowrap"
               >
-                <MessageSquareText className="w-4 h-4 text-[#805C1B]" />
+                <MessageSquareText className="w-4 h-4 text-gold-deep" />
                 <span>Profundizar en el Chat</span>
               </button>
             </div>
@@ -282,17 +282,17 @@ export function DevotionalView({
           {/* Composer Card */}
           <form
             onSubmit={handleAddSubmit}
-            className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#E5DDD0]"
+            className="p-6 rounded-2xl bg-ivory border border-limestone"
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-serif text-2xl font-semibold text-[#1F1A14]">
+              <h2 className="font-serif text-2xl font-semibold text-ink">
                 Tus reflexiones
               </h2>
-              <span className="text-xs text-[#847868] tabular-nums">
+              <span className="text-xs text-stone tabular-nums">
                 {reflections.length} guardadas
               </span>
             </div>
-            <p className="text-xs text-[#847868] mt-1">
+            <p className="text-xs text-stone mt-1">
               Anota pensamientos sobre {current.reference} o guarda respuestas
               desde el Chat.
             </p>
@@ -304,7 +304,7 @@ export function DevotionalView({
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder={`Título breve (ej. Sobre ${current.reference})`}
                 aria-label="Título de la reflexión"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] focus:border-[#A67C2E] focus:outline-none text-sm text-[#1F1A14] placeholder:text-[#968978]"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-alabaster border border-limestone focus:border-gold focus:outline-none text-sm text-ink placeholder:text-stone"
               />
               <textarea
                 rows={4}
@@ -312,12 +312,12 @@ export function DevotionalView({
                 onChange={(e) => setNewBody(e.target.value)}
                 placeholder="Escribe aquí tu reflexión personal o respuesta a la pregunta de hoy..."
                 aria-label="Contenido de la reflexión"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] focus:border-[#A67C2E] focus:outline-none text-sm leading-relaxed text-[#1F1A14] placeholder:text-[#968978] resize-y"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-alabaster border border-limestone focus:border-gold focus:outline-none text-sm leading-relaxed text-ink placeholder:text-stone resize-y"
               />
               <button
                 type="submit"
                 disabled={!newBody.trim()}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#1F1A14] text-[#FAF7F2] hover:bg-[#332B22] disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-ink text-cta-ink hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium flex items-center justify-center gap-2 transition-opacity"
               >
                 <Plus className="w-4 h-4" />
                 <span>Guardar reflexión</span>
@@ -326,13 +326,13 @@ export function DevotionalView({
           </form>
 
           {/* Saved Reflections List */}
-          <div className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#E5DDD0]">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#EAE2D6]">
-              <h3 className="font-serif text-xl font-semibold text-[#1F1A14]">
+          <div className="p-6 rounded-2xl bg-ivory border border-limestone">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-hairline">
+              <h3 className="font-serif text-xl font-semibold text-ink">
                 Archivo personal
               </h3>
 
-              <div className="flex items-center gap-1 p-1 rounded-lg bg-[#F3EDE2]">
+              <div className="flex items-center gap-1 p-1 rounded-lg bg-parchment">
                 {(
                   [
                     { id: "all", label: "Todas" },
@@ -346,8 +346,8 @@ export function DevotionalView({
                     onClick={() => setFilter(tab.id)}
                     className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
                       filter === tab.id
-                        ? "bg-[#FDFBF7] text-[#1F1A14] shadow-xs"
-                        : "text-[#5C5246] hover:text-[#1F1A14]"
+                        ? "bg-ivory text-ink shadow-xs"
+                        : "text-umber hover:text-ink"
                     }`}
                   >
                     {tab.label}
@@ -358,17 +358,17 @@ export function DevotionalView({
 
             {filteredReflections.length === 0 ? (
               <div className="py-8 text-center">
-                <BookOpen className="w-6 h-6 text-[#A39685] mx-auto mb-2" />
-                <p className="text-sm text-[#5C5246]">
+                <BookOpen className="w-6 h-6 text-stone mx-auto mb-2" />
+                <p className="text-sm text-umber">
                   Aún no hay reflexiones en esta vista.
                 </p>
-                <p className="text-xs text-[#847868] mt-1">
+                <p className="text-xs text-stone mt-1">
                   Escribe una arriba o guarda un hallazgo desde FactosdeJesús
                   Chat.
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-[#EAE2D6]">
+              <div className="divide-y divide-hairline">
                 {filteredReflections.map((item) => {
                   const isEditing = editingId === item.id;
                   return (
@@ -379,26 +379,26 @@ export function DevotionalView({
                             type="text"
                             value={editTitle}
                             onChange={(e) => setEditTitle(e.target.value)}
-                            className="w-full px-3 py-2 rounded-lg bg-[#FAF7F2] border border-[#E5DDD0] text-sm font-semibold text-[#1F1A14]"
+                            className="w-full px-3 py-2 rounded-lg bg-alabaster border border-limestone text-sm font-semibold text-ink"
                           />
                           <textarea
                             rows={3}
                             value={editBody}
                             onChange={(e) => setEditBody(e.target.value)}
-                            className="w-full px-3 py-2 rounded-lg bg-[#FAF7F2] border border-[#E5DDD0] text-sm text-[#2C251D]"
+                            className="w-full px-3 py-2 rounded-lg bg-alabaster border border-limestone text-sm text-prose"
                           />
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => saveEdit(item.id)}
-                              className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#A67C2E] text-white text-xs font-medium"
+                              className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-gold text-accent-ink text-xs font-medium"
                             >
                               Guardar cambios
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditingId(null)}
-                              className="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium text-[#5C5246] hover:bg-[#F3EDE2]"
+                              className="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium text-umber hover:bg-parchment"
                             >
                               Cancelar
                             </button>
@@ -407,7 +407,7 @@ export function DevotionalView({
                       ) : (
                         <>
                           <div className="flex items-start justify-between gap-2">
-                            <h4 className="text-sm font-semibold text-[#1F1A14]">
+                            <h4 className="text-sm font-semibold text-ink">
                               {item.title}
                             </h4>
                             <div className="flex items-center gap-1 shrink-0">
@@ -415,7 +415,7 @@ export function DevotionalView({
                                 type="button"
                                 onClick={() => startEdit(item)}
                                 aria-label={`Editar ${item.title}`}
-                                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-[#847868] hover:text-[#1F1A14] hover:bg-[#F3EDE2] transition-colors"
+                                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-stone hover:text-ink hover:bg-parchment transition-colors"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>
@@ -423,14 +423,14 @@ export function DevotionalView({
                                 type="button"
                                 onClick={() => onDeleteReflection(item.id)}
                                 aria-label={`Eliminar ${item.title}`}
-                                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-[#847868] hover:text-[#9E352B] hover:bg-[#FDF4F2] transition-colors"
+                                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-stone hover:text-danger-text hover:bg-danger-bg transition-colors"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </div>
 
-                          <p className="text-xs text-[#847868] mt-1">
+                          <p className="text-xs text-stone mt-1">
                             <span>{item.reference}</span>
                             <span aria-hidden="true" className="mx-1.5">
                               ·
@@ -450,7 +450,7 @@ export function DevotionalView({
                             <span className="tabular-nums">{item.createdAt}</span>
                           </p>
 
-                          <p className="text-sm leading-relaxed text-[#2C251D] mt-2 whitespace-pre-line">
+                          <p className="text-sm leading-relaxed text-prose mt-2 whitespace-pre-line">
                             {item.content}
                           </p>
                         </>

@@ -9,12 +9,12 @@ export const VOICE_OPTIONS: Array<{
   label: string;
   tone: string;
 }> = [
-  { id: "device", label: "Dispositivo", tone: "Gratuita e ilimitada" },
-  { id: "Kore", label: "Kore", tone: "Cálida y clara (Gemini)" },
-  { id: "Zephyr", label: "Zephyr", tone: "Serena y amable (Gemini)" },
-  { id: "Puck", label: "Puck", tone: "Ágil y natural (Gemini)" },
-  { id: "Charon", label: "Charon", tone: "Profunda y pausada (Gemini)" },
-  { id: "Fenrir", label: "Fenrir", tone: "Firme y cercana (Gemini)" },
+  { id: "device", label: "Dispositivo", tone: "Gratis y sin límite" },
+  { id: "Kore", label: "Kore", tone: "Cálida (cuota Gemini)" },
+  { id: "Zephyr", label: "Zephyr", tone: "Serena (cuota Gemini)" },
+  { id: "Puck", label: "Puck", tone: "Ágil (cuota Gemini)" },
+  { id: "Charon", label: "Charon", tone: "Profunda (cuota Gemini)" },
+  { id: "Fenrir", label: "Fenrir", tone: "Firme (cuota Gemini)" },
 ];
 
 type VoicePhase =
@@ -185,6 +185,7 @@ export function VoiceModeModal({
         autoStopOnSilence: true,
         silenceMs: 1500,
         existingStream,
+        preferDevice: true,
         onTranscript: (text) => {
           void handleTranscriptReady(text);
         },
@@ -383,15 +384,15 @@ export function VoiceModeModal({
       role="dialog"
       aria-modal="true"
       aria-label="Modo de voz con FactosdeJesús"
-      className="fixed inset-0 z-50 bg-[#FAF7F2]/98 backdrop-blur-md flex flex-col justify-between p-5 sm:p-8"
+      className="fixed inset-0 z-50 bg-alabaster/98 backdrop-blur-md flex flex-col justify-between p-5 sm:p-8"
     >
       {/* Top Bar */}
       <div className="max-w-3xl w-full mx-auto flex items-center justify-between gap-4">
         <div>
-          <p className="font-serif text-2xl font-semibold text-[#1F1A14] leading-none">
+          <p className="font-serif text-2xl font-semibold text-ink leading-none">
             FactosdeJesús
           </p>
-          <p className="text-xs text-[#847868] mt-1">
+          <p className="text-xs text-stone mt-1">
             Conversación por voz · {translation}
           </p>
         </div>
@@ -404,7 +405,7 @@ export function VoiceModeModal({
             id="voice-mode-select"
             value={voice}
             onChange={(e) => onChangeVoice(e.target.value as VoiceName)}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FDFBF7] border border-[#E5DDD0] text-xs font-medium text-[#1F1A14] focus:border-[#A67C2E] focus:outline-none"
+            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-ivory border border-limestone text-xs font-medium text-ink focus:border-gold focus:outline-none"
           >
             {VOICE_OPTIONS.map((opt) => (
               <option key={opt.id} value={opt.id}>
@@ -417,7 +418,7 @@ export function VoiceModeModal({
             type="button"
             onClick={handleClose}
             aria-label="Salir del modo voz"
-            className="min-h-[40px] min-w-[40px] rounded-xl bg-[#F3EDE2] hover:bg-[#E5DDD0] text-[#1F1A14] flex items-center justify-center transition-colors"
+            className="min-h-[40px] min-w-[40px] rounded-xl bg-parchment hover:bg-limestone text-ink flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -432,13 +433,13 @@ export function VoiceModeModal({
             aria-hidden="true"
             className={`absolute rounded-full transition-transform duration-150 ${
               phase === "listening" || phase === "speaking"
-                ? "w-56 h-56 sm:w-64 sm:h-64 bg-[#F5ECD8]/80 animate-pulse"
-                : "w-48 h-48 sm:w-52 sm:h-52 bg-[#F3EDE2]/60"
+                ? "w-56 h-56 sm:w-64 sm:h-64 bg-gold-soft/80 animate-pulse"
+                : "w-48 h-48 sm:w-52 sm:h-52 bg-parchment/60"
             }`}
           />
           <span
             aria-hidden="true"
-            className={`absolute w-44 h-44 sm:w-48 sm:h-48 rounded-full border border-[#DFC99B]/80 transition-transform duration-100 ${
+            className={`absolute w-44 h-44 sm:w-48 sm:h-48 rounded-full border border-gold-line/80 transition-transform duration-100 ${
               phase === "thinking" || phase === "transcribing"
                 ? "animate-ping opacity-30"
                 : "opacity-80"
@@ -461,12 +462,12 @@ export function VoiceModeModal({
             style={{ transform: `scale(${orbScale})` }}
             className={`relative w-36 h-36 sm:w-40 sm:h-40 rounded-full shadow-lg flex flex-col items-center justify-center gap-2 transition-all duration-150 border-2 ${
               phase === "listening"
-                ? "bg-[#1F1A14] border-[#A67C2E] text-[#FAF7F2]"
+                ? "bg-ink border-gold text-cta-ink"
                 : phase === "speaking"
-                ? "bg-[#A67C2E] border-[#805C1B] text-white"
+                ? "bg-gold border-gold-deep text-accent-ink"
                 : phase === "thinking" || phase === "transcribing"
-                ? "bg-[#F5ECD8] border-[#A67C2E] text-[#805C1B]"
-                : "bg-[#FDFBF7] border-[#DFC99B] text-[#1F1A14] hover:border-[#A67C2E]"
+                ? "bg-gold-soft border-gold text-gold-deep"
+                : "bg-ivory border-gold-line text-ink hover:border-gold"
             }`}
           >
             {phase === "listening" ? (
@@ -474,7 +475,7 @@ export function VoiceModeModal({
                 {[0.45, 0.85, 1, 0.75, 0.5].map((mult, idx) => (
                   <span
                     key={idx}
-                    className="w-1.5 rounded-full bg-[#DFC99B] transition-all duration-75"
+                    className="w-1.5 rounded-full bg-gold transition-all duration-75"
                     style={{
                       height: `${Math.max(10, Math.round(12 + recorder.audioLevel * 30 * mult))}px`,
                     }}
@@ -486,7 +487,7 @@ export function VoiceModeModal({
                 {[0, 1, 2, 3, 4].map((idx) => (
                   <span
                     key={idx}
-                    className="w-1.5 rounded-full bg-white animate-pulse"
+                    className="w-1.5 rounded-full bg-accent-ink animate-pulse"
                     style={{
                       height: `${18 + ((idx * 9) % 22)}px`,
                       animationDelay: `${idx * 120}ms`,
@@ -497,23 +498,23 @@ export function VoiceModeModal({
             ) : phase === "thinking" || phase === "transcribing" ? (
               <AudioLines className="w-10 h-10 animate-pulse" strokeWidth={1.75} />
             ) : (
-              <Mic className="w-10 h-10 text-[#805C1B]" strokeWidth={1.75} />
+              <Mic className="w-10 h-10 text-gold-deep" strokeWidth={1.75} />
             )}
           </button>
         </div>
 
-        <p className="font-serif text-2xl sm:text-3xl font-semibold text-[#1F1A14]">
+        <p className="font-serif text-2xl sm:text-3xl font-semibold text-ink">
           {phaseLabel}
         </p>
 
         {phase === "listening" && (
-          <p className="text-xs text-[#847868] mt-1.5 tabular-nums">
+          <p className="text-xs text-stone mt-1.5 tabular-nums">
             Habla con naturalidad · se envía automáticamente al terminar ({recorder.durationSec}s)
           </p>
         )}
 
         {phase === "speaking" && (
-          <p className="text-xs text-[#847868] mt-1.5">
+          <p className="text-xs text-stone mt-1.5">
             {bargeInEnabled
               ? "Habla cuando quieras o toca el círculo para interrumpir"
               : "Toca el círculo si deseas interrumpir y hacer otra pregunta"}
@@ -521,7 +522,7 @@ export function VoiceModeModal({
         )}
 
         {phase === "thinking" && (
-          <p className="text-xs text-[#847868] mt-1.5">
+          <p className="text-xs text-stone mt-1.5">
             Toca el círculo si prefieres cancelar y preguntar otra cosa
           </p>
         )}
@@ -529,24 +530,24 @@ export function VoiceModeModal({
         {/* Live Transcript Preview */}
         <div className="mt-6 w-full space-y-3 min-h-[88px]">
           {userCaption && (
-            <p className="text-sm text-[#5C5246] bg-[#F3EDE2]/75 border border-[#EAE2D6] rounded-xl px-4 py-2.5 inline-block max-w-full">
+            <p className="text-sm text-umber bg-parchment/75 border border-hairline rounded-xl px-4 py-2.5 inline-block max-w-full">
               “{userCaption}”
             </p>
           )}
           {assistantCaption && (
-            <p className="text-sm sm:text-[15px] leading-relaxed text-[#1F1A14] line-clamp-4 max-w-lg mx-auto">
+            <p className="text-sm sm:text-[15px] leading-relaxed text-ink line-clamp-4 max-w-lg mx-auto">
               {assistantCaption.replace(/\*\*/g, "")}
             </p>
           )}
           {tts.notice && !displayedError && (
-            <p className="text-xs text-[#805C1B] bg-[#F5ECD8]/80 border border-[#DFC99B] rounded-xl px-4 py-2 max-w-md mx-auto">
+            <p className="text-xs text-gold-deep bg-gold-soft/80 border border-gold-line rounded-xl px-4 py-2 max-w-md mx-auto">
               {tts.notice}
             </p>
           )}
           {displayedError && (
             <p
               role="alert"
-              className="text-xs text-[#7A2E24] bg-[#FDF4F2] border border-[#E6C8C2] rounded-xl px-4 py-2.5 max-w-md mx-auto"
+              className="text-xs text-danger-text bg-danger-bg border border-danger-border rounded-xl px-4 py-2.5 max-w-md mx-auto"
             >
               {displayedError}
             </p>
@@ -572,8 +573,8 @@ export function VoiceModeModal({
             }
             className={`w-14 h-14 rounded-full flex items-center justify-center border transition-colors ${
               phase === "listening"
-                ? "bg-[#FDFBF7] border-[#E5DDD0] text-[#1F1A14] hover:bg-[#F3EDE2]"
-                : "bg-[#1F1A14] border-[#1F1A14] text-[#FAF7F2] hover:bg-[#332B22]"
+                ? "bg-ivory border-limestone text-ink hover:bg-parchment"
+                : "bg-ink border-ink text-cta-ink hover:opacity-90"
             }`}
           >
             {phase === "listening" ? (
@@ -591,7 +592,7 @@ export function VoiceModeModal({
                 setPhase("idle");
               }}
               aria-label="Detener voz del asistente"
-              className="h-14 px-6 rounded-full bg-[#A67C2E] hover:bg-[#805C1B] text-white text-sm font-semibold flex items-center gap-2 transition-colors"
+              className="h-14 px-6 rounded-full bg-gold hover:opacity-90 text-accent-ink text-sm font-semibold flex items-center gap-2 transition-opacity"
             >
               <Square className="w-4 h-4 fill-current" />
               <span>Detener</span>
@@ -600,7 +601,7 @@ export function VoiceModeModal({
             <button
               type="button"
               onClick={() => recorder.stopRecording()}
-              className="h-14 px-6 rounded-full bg-[#A67C2E] hover:bg-[#805C1B] text-white text-sm font-semibold flex items-center gap-2 transition-colors"
+              className="h-14 px-6 rounded-full bg-gold hover:opacity-90 text-accent-ink text-sm font-semibold flex items-center gap-2 transition-opacity"
             >
               <Volume2 className="w-4 h-4" />
               <span>Enviar ahora</span>
@@ -617,13 +618,13 @@ export function VoiceModeModal({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-[#5C5246]">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-umber">
           <label className="flex items-center gap-2 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={bargeInEnabled}
               onChange={(e) => setBargeInEnabled(e.target.checked)}
-              className="accent-[#A67C2E]"
+              className="accent-gold"
             />
             <span>Interrumpir al hablar</span>
           </label>
@@ -633,7 +634,7 @@ export function VoiceModeModal({
               type="checkbox"
               checked={autoListen}
               onChange={(e) => setAutoListen(e.target.checked)}
-              className="accent-[#A67C2E]"
+              className="accent-gold"
             />
             <span>Seguir escuchando automáticamente</span>
           </label>

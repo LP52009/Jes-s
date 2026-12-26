@@ -1,34 +1,93 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --color-alabaster: #FAF7F2;
-  --color-parchment: #F3EDE2;
-  --color-ivory: #FDFBF7;
-  --color-limestone: #E5DDD0;
-  --color-ink: #1F1A14;
-  --color-umber: #5C5246;
-  --color-stone: #847868;
-  --color-gold: #A67C2E;
-  --color-gold-deep: #805C1B;
-  --color-gold-soft: #F5ECD8;
+  --color-alabaster: var(--surface-canvas);
+  --color-parchment: var(--surface-subtle);
+  --color-ivory: var(--surface-card);
+  --color-limestone: var(--border-primary);
+  --color-hairline: var(--border-hairline);
+  --color-inputline: var(--border-input);
+  --color-gold-line: var(--border-gold);
+  --color-ink: var(--text-primary);
+  --color-prose: var(--text-prose);
+  --color-umber: var(--text-secondary);
+  --color-stone: var(--text-muted);
+  --color-gold: var(--accent-gold);
+  --color-gold-deep: var(--accent-gold-deep);
+  --color-gold-soft: var(--accent-gold-soft);
+  --color-danger-bg: var(--danger-surface);
+  --color-danger-border: var(--danger-line);
+  --color-danger-text: var(--danger-ink);
+  --color-cta-ink: var(--cta-foreground);
+  --color-accent-ink: var(--accent-foreground);
+}
+
+:root {
+  color-scheme: light;
+  --surface-canvas: #FAF7F2;
+  --surface-subtle: #F3EDE2;
+  --surface-card: #FDFBF7;
+  --border-primary: #E5DDD0;
+  --border-hairline: #EAE2D6;
+  --border-input: #DFD5C5;
+  --border-gold: #DFC99B;
+  --text-primary: #1F1A14;
+  --text-prose: #2C251D;
+  --text-secondary: #5C5246;
+  --text-muted: #847868;
+  --accent-gold: #A67C2E;
+  --accent-gold-deep: #805C1B;
+  --accent-gold-soft: #F5ECD8;
+  --accent-foreground: #FFFFFF;
+  --cta-foreground: #FAF7F2;
+  --danger-surface: #FDF4F2;
+  --danger-line: #E6C8C2;
+  --danger-ink: #7A2E24;
+}
+
+.dark {
+  color-scheme: dark;
+  --surface-canvas: #14110E;
+  --surface-subtle: #241F19;
+  --surface-card: #1C1814;
+  --border-primary: #332C24;
+  --border-hairline: #2B241D;
+  --border-input: #3D342B;
+  --border-gold: #6E5529;
+  --text-primary: #F4EEE4;
+  --text-prose: #E4DCCE;
+  --text-secondary: #B9AE9F;
+  --text-muted: #938777;
+  --accent-gold: #C29642;
+  --accent-gold-deep: #E0BC70;
+  --accent-gold-soft: #2C2314;
+  --accent-foreground: #14110E;
+  --cta-foreground: #14110E;
+  --danger-surface: #2B1816;
+  --danger-line: #5D2E28;
+  --danger-ink: #F2B8B0;
 }
 
 @layer base {
   html {
-    background-color: #FAF7F2;
-    color: #1F1A14;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   body {
     margin: 0;
     min-height: 100vh;
-    background-color: #FAF7F2;
-    color: #1F1A14;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   button:not(:disabled),
@@ -39,7 +98,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #A67C2E;
+    outline: 2px solid var(--accent-gold);
     outline-offset: 2px;
   }
 

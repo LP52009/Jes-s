@@ -27,6 +27,7 @@ export interface ReadingSettings {
   includeScriptureRefs: boolean;
   voiceName?: VoiceName;
   autoReadReplies?: boolean;
+  theme?: "light" | "dark";
 }
 
 export interface ChatMessage {

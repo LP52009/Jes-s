@@ -3,7 +3,9 @@ import {
   BookOpen,
   ChevronRight,
   MessageSquareText,
+  Moon,
   QrCode,
+  Sun,
   User,
   X,
 } from "lucide-react";
@@ -17,6 +19,8 @@ interface NavigationDrawerProps {
   translation: BibleTranslation;
   profile: UserProfile;
   onOpenQRModal: () => void;
+  theme: "light" | "dark";
+  onToggleTheme: () => void;
 }
 
 const DRAWER_LINKS: Array<{
@@ -61,8 +65,11 @@ export function NavigationDrawer({
   translation,
   profile,
   onOpenQRModal,
+  theme,
+  onToggleTheme,
 }: NavigationDrawerProps) {
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const isDark = theme === "dark";
 
   useEffect(() => {
     if (!isOpen) return;
@@ -100,7 +107,7 @@ export function NavigationDrawer({
       {/* Backdrop scrim */}
       <div
         onClick={onClose}
-        className="absolute inset-0 bg-[#1F1A14]/35 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
       />
 
       {/* Slide-out panel */}
@@ -108,18 +115,18 @@ export function NavigationDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Menú de navegación de FactosdeJesús"
-        className={`relative h-full w-[86vw] max-w-[340px] bg-[#FAF7F2] border-r border-[#E5DDD0] shadow-xl flex flex-col justify-between transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`relative h-full w-[86vw] max-w-[340px] bg-alabaster border-r border-limestone shadow-xl flex flex-col justify-between transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Top drawer header + links */}
         <div className="p-5 sm:p-6 overflow-y-auto">
-          <div className="flex items-center justify-between pb-5 border-b border-[#E5DDD0]">
+          <div className="flex items-center justify-between pb-5 border-b border-limestone">
             <div>
-              <p className="font-serif text-2xl font-semibold text-[#1F1A14] leading-none">
+              <p className="font-serif text-2xl font-semibold text-ink leading-none">
                 FactosdeJesús
               </p>
-              <p className="text-xs text-[#847868] mt-1.5">
+              <p className="text-xs text-stone mt-1.5">
                 Estudio histórico y devocional
               </p>
             </div>
@@ -127,7 +134,7 @@ export function NavigationDrawer({
               type="button"
               onClick={onClose}
               aria-label="Cerrar menú"
-              className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-[#5C5246] hover:bg-[#F3EDE2] hover:text-[#1F1A14] transition-colors"
+              className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-umber hover:bg-parchment hover:text-ink transition-colors"
             >
               <X className="w-5 h-5" strokeWidth={1.75} />
             </button>
@@ -144,30 +151,30 @@ export function NavigationDrawer({
                   onClick={() => handleNavigate(item.id)}
                   className={`w-full min-h-[56px] px-3.5 py-3 rounded-xl flex items-center gap-3.5 text-left transition-colors duration-150 border ${
                     isActive
-                      ? "bg-[#F5ECD8]/80 border-[#DFC99B] text-[#1F1A14]"
-                      : "bg-transparent border-transparent text-[#5C5246] hover:bg-[#F3EDE2] hover:text-[#1F1A14]"
+                      ? "bg-gold-soft/80 border-gold-line text-ink"
+                      : "bg-transparent border-transparent text-umber hover:bg-parchment hover:text-ink"
                   }`}
                 >
                   <span
                     className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
                       isActive
-                        ? "bg-[#A67C2E] text-white"
-                        : "bg-[#F3EDE2] text-[#5C5246]"
+                        ? "bg-gold text-accent-ink"
+                        : "bg-parchment text-umber"
                     }`}
                   >
                     <Icon className="w-4 h-4" strokeWidth={1.75} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-[#1F1A14] truncate">
+                    <p className="text-sm font-semibold text-ink truncate">
                       {item.title}
                     </p>
-                    <p className="text-xs text-[#847868] truncate mt-0.5">
+                    <p className="text-xs text-stone truncate mt-0.5">
                       {item.subtitle}
                     </p>
                   </div>
                   <ChevronRight
                     className={`w-4 h-4 shrink-0 ${
-                      isActive ? "text-[#805C1B]" : "text-[#A39685]"
+                      isActive ? "text-gold-deep" : "text-stone"
                     }`}
                     strokeWidth={1.75}
                   />
@@ -176,20 +183,43 @@ export function NavigationDrawer({
             })}
           </nav>
 
-          {/* Active Bible translation quick summary & App QR trigger */}
-          <div className="mt-8 pt-6 border-t border-[#E5DDD0] space-y-2.5">
+          {/* Theme, translation summary & App QR trigger */}
+          <div className="mt-8 pt-6 border-t border-limestone space-y-2.5">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="w-full px-3.5 py-3 rounded-xl bg-ivory border border-limestone hover:border-gold-line flex items-center justify-between gap-3 text-left transition-colors"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                {isDark ? (
+                  <Sun className="w-4 h-4 text-gold-deep shrink-0" />
+                ) : (
+                  <Moon className="w-4 h-4 text-gold-deep shrink-0" />
+                )}
+                <div className="min-w-0">
+                  <p className="text-xs text-stone">Apariencia</p>
+                  <p className="text-sm font-semibold text-ink mt-0.5">
+                    {isDark ? "Modo oscuro" : "Modo claro"}
+                  </p>
+                </div>
+              </div>
+              <span className="text-xs font-medium text-gold-deep whitespace-nowrap shrink-0">
+                {isDark ? "Pasar a claro" : "Pasar a oscuro"}
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={() => handleNavigate("profile")}
-              className="w-full px-3.5 py-3 rounded-xl bg-[#FDFBF7] border border-[#E5DDD0] hover:border-[#DFC99B] flex items-center justify-between gap-3 text-left transition-colors"
+              className="w-full px-3.5 py-3 rounded-xl bg-ivory border border-limestone hover:border-gold-line flex items-center justify-between gap-3 text-left transition-colors"
             >
               <div>
-                <p className="text-xs text-[#847868]">Traducción activa</p>
-                <p className="text-sm font-semibold text-[#1F1A14] mt-0.5">
+                <p className="text-xs text-stone">Traducción activa</p>
+                <p className="text-sm font-semibold text-ink mt-0.5">
                   {translation}
                 </p>
               </div>
-              <span className="text-xs font-medium text-[#805C1B] whitespace-nowrap shrink-0">
+              <span className="text-xs font-medium text-gold-deep whitespace-nowrap shrink-0">
                 Cambiar
               </span>
             </button>
@@ -200,30 +230,30 @@ export function NavigationDrawer({
                 onClose();
                 onOpenQRModal();
               }}
-              className="w-full px-3.5 py-3 rounded-xl bg-[#F5ECD8]/65 border border-[#DFC99B] hover:bg-[#F5ECD8] flex items-center justify-between gap-3 text-left transition-colors"
+              className="w-full px-3.5 py-3 rounded-xl bg-gold-soft/75 border border-gold-line hover:bg-gold-soft flex items-center justify-between gap-3 text-left transition-colors"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <QrCode className="w-4 h-4 text-[#805C1B] shrink-0" />
+                <QrCode className="w-4 h-4 text-gold-deep shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#1F1A14] truncate">
+                  <p className="text-sm font-semibold text-ink truncate">
                     Instalar App / QR
                   </p>
-                  <p className="text-xs text-[#5C5246] truncate">
+                  <p className="text-xs text-umber truncate">
                     Abrir en tu celular como app
                   </p>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#805C1B] shrink-0" />
+              <ChevronRight className="w-4 h-4 text-gold-deep shrink-0" />
             </button>
           </div>
         </div>
 
         {/* Bottom user summary */}
-        <div className="p-4 sm:p-5 border-t border-[#E5DDD0] bg-[#F3EDE2]/60">
+        <div className="p-4 sm:p-5 border-t border-limestone bg-parchment/60">
           <button
             type="button"
             onClick={() => handleNavigate("profile")}
-            className="w-full min-h-[48px] flex items-center gap-3 text-left rounded-xl p-1.5 hover:bg-[#FAF7F2]/80 transition-colors"
+            className="w-full min-h-[48px] flex items-center gap-3 text-left rounded-xl p-1.5 hover:bg-alabaster/80 transition-colors"
           >
             {profile.avatarUrl && !avatarFailed ? (
               <img
@@ -231,21 +261,21 @@ export function NavigationDrawer({
                 alt={profile.name}
                 referrerPolicy="no-referrer"
                 onError={() => setAvatarFailed(true)}
-                className="w-10 h-10 rounded-full object-cover border border-[#DFC99B] shrink-0"
+                className="w-10 h-10 rounded-full object-cover border border-gold-line shrink-0"
               />
             ) : (
-              <span className="w-10 h-10 rounded-full bg-[#F5ECD8] border border-[#DFC99B] text-[#805C1B] font-serif font-semibold text-base flex items-center justify-center shrink-0">
+              <span className="w-10 h-10 rounded-full bg-gold-soft border border-gold-line text-gold-deep font-serif font-semibold text-base flex items-center justify-center shrink-0">
                 {getInitials(profile.name)}
               </span>
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-[#1F1A14] truncate">
+              <p className="text-sm font-semibold text-ink truncate">
                 {profile.name}
               </p>
-              <p className="text-xs text-[#847868] truncate">{profile.email}</p>
+              <p className="text-xs text-stone truncate">{profile.email}</p>
             </div>
             <ChevronRight
-              className="w-4 h-4 text-[#847868] shrink-0"
+              className="w-4 h-4 text-stone shrink-0"
               strokeWidth={1.75}
             />
           </button>

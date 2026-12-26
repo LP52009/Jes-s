@@ -1,4 +1,4 @@
-import { Menu } from "lucide-react";
+import { Menu, Moon, Sun } from "lucide-react";
 import type { AppScreen } from "../types";
 import { PWAInstallButton } from "./AppInstallModal";
 
@@ -8,6 +8,8 @@ interface HeaderShellProps {
   onOpenDrawer: () => void;
   onNewChat: () => void;
   onOpenQRModal: () => void;
+  theme: "light" | "dark";
+  onToggleTheme: () => void;
 }
 
 const NAV_ITEMS: Array<{ id: AppScreen; label: string }> = [
@@ -22,17 +24,21 @@ export function HeaderShell({
   onOpenDrawer,
   onNewChat,
   onOpenQRModal,
+  theme,
+  onToggleTheme,
 }: HeaderShellProps) {
+  const isDark = theme === "dark";
+
   return (
-    <header className="sticky top-0 z-30 h-16 bg-[#FAF7F2]/95 backdrop-blur-md border-b border-[#E5DDD0]">
-      <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 sm:gap-8">
+    <header className="sticky top-0 z-30 h-16 bg-alabaster/95 backdrop-blur-md border-b border-limestone">
+      <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3 sm:gap-8">
         {/* Zone 1: Drawer trigger + single-line Brand wordmark */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={onOpenDrawer}
             aria-label="Abrir menú de navegación"
-            className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-xl text-[#1F1A14] hover:bg-[#F3EDE2] transition-colors duration-150"
+            className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-xl text-ink hover:bg-parchment transition-colors duration-150"
           >
             <Menu className="w-5 h-5" strokeWidth={1.75} />
           </button>
@@ -40,7 +46,7 @@ export function HeaderShell({
           <button
             type="button"
             onClick={() => onSelectScreen("devotional")}
-            className="font-serif text-2xl font-semibold tracking-tight text-[#1F1A14] whitespace-nowrap shrink-0 hover:text-[#805C1B] transition-colors duration-150"
+            className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-ink whitespace-nowrap shrink-0 hover:text-gold-deep transition-colors duration-150"
           >
             FactosdeJesús
           </button>
@@ -59,16 +65,14 @@ export function HeaderShell({
                 type="button"
                 onClick={() => onSelectScreen(item.id)}
                 className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 ${
-                  isActive
-                    ? "text-[#1F1A14]"
-                    : "text-[#5C5246] hover:text-[#1F1A14]"
+                  isActive ? "text-ink" : "text-umber hover:text-ink"
                 }`}
               >
                 {item.label}
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute left-0 right-0 -bottom-[1px] h-[2px] bg-[#A67C2E] rounded-full"
+                    className="absolute left-0 right-0 -bottom-[1px] h-[2px] bg-gold rounded-full"
                   />
                 )}
               </button>
@@ -76,25 +80,41 @@ export function HeaderShell({
           })}
         </nav>
 
-        {/* Zone 3: App / QR trigger + primary contextual action */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Zone 3: Theme toggle + App/QR trigger + primary contextual action */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            title={isDark ? "Modo claro" : "Modo oscuro"}
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-limestone bg-ivory hover:bg-parchment text-ink transition-colors duration-150 shrink-0"
+          >
+            {isDark ? (
+              <Sun className="w-4 h-4 text-gold-deep" strokeWidth={1.85} />
+            ) : (
+              <Moon className="w-4 h-4 text-umber" strokeWidth={1.85} />
+            )}
+          </button>
+
           <PWAInstallButton onOpenQRModal={onOpenQRModal} />
 
           {activeScreen === "chat" ? (
             <button
               type="button"
               onClick={onNewChat}
-              className="min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#1F1A14] text-[#FAF7F2] hover:bg-[#332B22] transition-colors duration-150 whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-ink text-cta-ink hover:opacity-90 transition-opacity duration-150 whitespace-nowrap shrink-0"
             >
-              Nueva consulta
+              <span className="sm:hidden">Nuevo</span>
+              <span className="hidden sm:inline">Nueva consulta</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={() => onSelectScreen("chat")}
-              className="min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#A67C2E] text-white hover:bg-[#805C1B] transition-colors duration-150 whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-gold text-accent-ink hover:opacity-90 transition-opacity duration-150 whitespace-nowrap shrink-0"
             >
-              Abrir Chat
+              <span className="sm:hidden">Chat</span>
+              <span className="hidden sm:inline">Abrir Chat</span>
             </button>
           )}
         </div>
