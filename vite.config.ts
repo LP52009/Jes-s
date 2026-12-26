@@ -12,7 +12,6 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
         manifest: {
           id: '/',
           name: 'FactosdeJesús',
@@ -22,6 +21,8 @@ export default defineConfig(() => {
           theme_color: '#FAF7F2',
           background_color: '#FAF7F2',
           display: 'standalone',
+          orientation: 'portrait-primary',
+          prefer_related_applications: false,
           start_url: '/',
           scope: '/',
           lang: 'es',
@@ -48,6 +49,8 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['**/assets/aistudio/**'],
+          navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

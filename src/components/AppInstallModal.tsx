@@ -31,6 +31,40 @@ export function OfflineIndicator() {
   );
 }
 
+const PUBLIC_APP_URL = "https://jes-s.onrender.com";
+
+function getInstallContext() {
+  if (typeof window === "undefined") {
+    return {
+      isEmbedded: false,
+      isInAppBrowser: false,
+      installUrl: PUBLIC_APP_URL,
+    };
+  }
+  const host = window.location.hostname || "";
+  const isPreviewHost =
+    host.includes("ais-dev-") ||
+    host.includes("ais-pre-") ||
+    host === "localhost" ||
+    host === "127.0.0.1";
+  let isEmbedded = false;
+  try {
+    isEmbedded = window.self !== window.top;
+  } catch {
+    isEmbedded = true;
+  }
+  const ua = window.navigator.userAgent || "";
+  const isInAppBrowser =
+    /Instagram|FBAN|FBAV|WhatsApp|Line\/|TikTok|Snapchat|WebView|; wv\)/i.test(
+      ua
+    );
+  const installUrl = isPreviewHost
+    ? PUBLIC_APP_URL
+    : window.location.origin || PUBLIC_APP_URL;
+
+  return { isEmbedded, isInAppBrowser, installUrl };
+}
+
 interface DirectInstallGuideProps {
   compact?: boolean;
 }
@@ -41,10 +75,7 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
   const [shared, setShared] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const currentUrl =
-    typeof window !== "undefined" && window.location.origin
-      ? window.location.origin
-      : "https://jes-s.onrender.com";
+  const { isEmbedded, isInAppBrowser, installUrl } = getInstallContext();
 
   const handleShare = async () => {
     try {
@@ -52,13 +83,13 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
         await navigator.share({
           title: "FactosdeJesús",
           text: "Abre e instala FactosdeJesús en tu celular",
-          url: currentUrl,
+          url: installUrl,
         });
         setShared(true);
         window.setTimeout(() => setShared(false), 1800);
         return;
       }
-      await navigator.clipboard.writeText(currentUrl);
+      await navigator.clipboard.writeText(installUrl);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -79,7 +110,7 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
             FactosdeJesús
           </p>
           <p className="text-xs text-stone mt-0.5">
-            Funciona como app nativa, sin tiendas ni QR
+            Se instala desde tu navegador (no descarga un archivo APK)
           </p>
         </div>
       </div>
@@ -97,10 +128,42 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
             className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-gold text-accent-ink hover:opacity-90 text-sm font-semibold flex items-center justify-center gap-2 transition-opacity"
           >
             <Download className="w-4 h-4" strokeWidth={2.2} />
-            <span>Descargar e instalar ahora</span>
+            <span>Instalar en este dispositivo</span>
           </button>
           <p className="text-xs text-stone text-center">
             Se agregará directo a tu pantalla de inicio sin escanear nada.
+          </p>
+        </div>
+      ) : isEmbedded ? (
+        <div className="rounded-xl bg-gold-soft/70 border border-gold-line p-4 text-xs sm:text-[13px] text-umber space-y-3">
+          <p className="font-semibold text-ink">
+            Estás en la vista previa — ábrela en el navegador para instalarla
+          </p>
+          <p className="leading-relaxed">
+            Los navegadores bloquean la instalación cuando la página está dentro
+            de una vista previa. Ábrela afuera y te aparecerá la opción de
+            instalar al tiro:
+          </p>
+          <a
+            href={installUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gold text-accent-ink hover:opacity-90 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-opacity"
+          >
+            <ExternalLink className="w-4 h-4" />
+            <span>Abrir {installUrl.replace(/^https?:\/\//, "")}</span>
+          </a>
+        </div>
+      ) : isInAppBrowser ? (
+        <div className="rounded-xl bg-gold-soft/70 border border-gold-line p-4 text-xs sm:text-[13px] text-umber space-y-2.5">
+          <p className="font-semibold text-ink">
+            Ábrela en Chrome o Safari para instalarla
+          </p>
+          <p className="leading-relaxed">
+            Los navegadores internos (como WhatsApp o Instagram) no permiten
+            instalar apps. Toca el menú <strong className="text-ink">⋮</strong> o{" "}
+            <strong className="text-ink">Compartir</strong> y elige{" "}
+            <strong className="text-ink">Abrir en Chrome / Safari</strong>.
           </p>
         </div>
       ) : (
@@ -108,7 +171,7 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
           {isIOS ? (
             <>
               <p className="font-semibold text-ink">
-                Instalación directa en iPhone / iPad (Safari):
+                Instalación en iPhone / iPad (Safari):
               </p>
               <ol className="list-decimal list-inside space-y-1.5 leading-relaxed">
                 <li>
@@ -116,26 +179,27 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
                   <span className="inline-flex items-center gap-1 font-semibold text-ink">
                     Compartir <Share className="w-3.5 h-3.5" />
                   </span>{" "}
-                  en la barra de Safari.
+                  en la barra inferior de Safari.
                 </li>
                 <li>
-                  Elige <strong className="text-ink">Agregar a inicio</strong> y
-                  toca <strong className="text-ink">Agregar</strong>.
+                  Desliza y toca{" "}
+                  <strong className="text-ink">Agregar a inicio</strong> →{" "}
+                  <strong className="text-ink">Agregar</strong>.
                 </li>
               </ol>
             </>
           ) : isMobile ? (
             <>
               <p className="font-semibold text-ink">
-                Instalación directa en Android (Chrome):
+                Instalación en Android (Chrome):
               </p>
               <ol className="list-decimal list-inside space-y-1.5 leading-relaxed">
                 <li>
-                  Toca el menú <strong className="text-ink">⋮</strong> arriba a
-                  la derecha.
+                  Toca los 3 puntos <strong className="text-ink">⋮</strong>{" "}
+                  arriba a la derecha en Chrome.
                 </li>
                 <li>
-                  Selecciona{" "}
+                  Toca{" "}
                   <strong className="text-ink">Instalar aplicación</strong> o{" "}
                   <strong className="text-ink">
                     Agregar a pantalla principal
@@ -143,18 +207,21 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
                   .
                 </li>
               </ol>
+              <p className="text-[11px] text-stone pt-1">
+                (Si no aparece en Chrome, asegúrate de no estar en modo incógnito
+                ni dentro de WhatsApp/Instagram.)
+              </p>
             </>
           ) : (
             <>
               <p className="font-semibold text-ink">
-                Instalación directa sin QR:
+                Instalación directa en PC (Chrome / Edge):
               </p>
               <p className="leading-relaxed">
-                En <strong className="text-ink">Chrome / Edge</strong>, haz clic
-                en el ícono de{" "}
-                <strong className="text-ink">Instalar app</strong> al final de
-                la barra de direcciones. En celular, abre este mismo enlace en
-                Chrome o Safari.
+                Haz clic en el ícono de{" "}
+                <strong className="text-ink">Instalar FactosdeJesús</strong> a
+                la derecha de la barra de direcciones (o abre el menú{" "}
+                <strong className="text-ink">⋮ → Instalar</strong>).
               </p>
             </>
           )}
@@ -181,20 +248,22 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
             ) : (
               <>
                 <Share className="w-3.5 h-3.5 text-gold-deep" />
-                <span>Enviar enlace a mi celular</span>
+                <span>Copiar / compartir enlace</span>
               </>
             )}
           </button>
 
-          <a
-            href={currentUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="min-h-[42px] px-3.5 py-2 rounded-xl border border-limestone bg-alabaster hover:border-gold-line text-xs font-medium text-umber hover:text-ink flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span>Abrir enlace</span>
-          </a>
+          {!isEmbedded && (
+            <a
+              href={installUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-limestone bg-alabaster hover:border-gold-line text-xs font-medium text-umber hover:text-ink flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Abrir afuera</span>
+            </a>
+          )}
         </div>
       )}
     </div>
@@ -208,17 +277,15 @@ interface AppQRPanelProps {
 
 export function AppQRPanel({ compact = false, mode = "both" }: AppQRPanelProps) {
   const { isInstallable, isInstalled, install } = usePWAInstall();
-  const [appUrl, setAppUrl] = useState("https://jes-s.onrender.com");
+  const [appUrl, setAppUrl] = useState(PUBLIC_APP_URL);
   const [copied, setCopied] = useState(false);
   const qrWrapperRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && window.location.origin) {
-      setAppUrl(window.location.origin);
-    }
+    setAppUrl(getInstallContext().installUrl);
   }, []);
 
-  const normalizedUrl = appUrl.trim() || "https://jes-s.onrender.com";
+  const normalizedUrl = appUrl.trim() || PUBLIC_APP_URL;
 
   const handleCopyUrl = async () => {
     try {
