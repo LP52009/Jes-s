@@ -45,12 +45,14 @@ interface BibleViewProps {
 const BIBLE_VERSION_STORAGE_KEY = "factos_bible_version_v1";
 const DEFAULT_SPANISH_COMPARE = [
   "RV1960",
+  "NTBT",
   "NTV",
   "LBLA",
+  "ONBV",
   "PDT",
   "BTX3",
-  "RV2004",
-  "NTBT",
+  "R09",
+  "SSE1569",
 ];
 const QUICK_SEARCH_TERMS = ["amor", "fe", "paz", "perdón", "esperanza", "luz"];
 
@@ -174,6 +176,9 @@ export function BibleView({
   );
   const [searchResults, setSearchResults] = useState<BibleSearchHit[]>([]);
   const [searchTotal, setSearchTotal] = useState(0);
+  const [searchResolvedVia, setSearchResolvedVia] = useState<string | null>(
+    null
+  );
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
@@ -329,6 +334,7 @@ export function BibleView({
         const data = (await res.json()) as {
           results?: BibleSearchHit[];
           total?: number;
+          resolvedVia?: string;
           error?: string;
         };
         if (!res.ok || !Array.isArray(data.results)) {
@@ -338,12 +344,14 @@ export function BibleView({
         setSearchTotal(
           typeof data.total === "number" ? data.total : data.results.length
         );
+        setSearchResolvedVia(data.resolvedVia ?? null);
       } catch (err: unknown) {
         setSearchError(
           err instanceof Error ? err.message : "Error en la búsqueda bíblica."
         );
         setSearchResults([]);
         setSearchTotal(0);
+        setSearchResolvedVia(null);
       } finally {
         setSearchLoading(false);
       }
@@ -398,6 +406,7 @@ export function BibleView({
     setActiveSearchQuery(null);
     setSearchResults([]);
     setSearchTotal(0);
+    setSearchResolvedVia(null);
     setSearchError(null);
   };
 
@@ -470,7 +479,7 @@ export function BibleView({
       setComparePickerOpen(false);
       return;
     }
-    const next = [...compareVersions, shortName].slice(0, 14);
+    const next = [...compareVersions, shortName].slice(0, 20);
     setCompareVersions(next);
     setComparePickerOpen(false);
     setComparePickerFilter("");
@@ -782,7 +791,11 @@ export function BibleView({
               <p className="text-xs text-stone mt-0.5">
                 {searchLoading
                   ? `Buscando en ${selectedVersion}...`
-                  : `${searchTotal} coincidencias en ${chapterVersionName} (${selectedVersion})`}
+                  : `${searchTotal} coincidencias en ${chapterVersionName} (${selectedVersion})${
+                      searchResolvedVia
+                        ? ` · índice ${searchResolvedVia}`
+                        : ""
+                    }`}
               </p>
             </div>
             <button

@@ -127,6 +127,9 @@ interface GeneratedImage {
   createdAt: string;
 }
 
+// Keep generated images alive across screen switches within the session
+let sessionGalleryCache: GeneratedImage[] = [];
+
 function parseRetrySeconds(rawBody: string, headerVal: string | null): number {
   if (headerVal) {
     const parsed = Number.parseInt(headerVal, 10);
@@ -168,11 +171,17 @@ export function ImageStudioView({
   const [statusLabel, setStatusLabel] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [cooldownSec, setCooldownSec] = useState(0);
-  const [gallery, setGallery] = useState<GeneratedImage[]>([]);
+  const [gallery, setGallery] = useState<GeneratedImage[]>(
+    () => sessionGalleryCache
+  );
   const [previewItem, setPreviewItem] = useState<GeneratedImage | null>(null);
   const [downloadedId, setDownloadedId] = useState<string | null>(null);
 
-  const objectUrlsRef = useRef<string[]>([]);
+  const outputRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    sessionGalleryCache = gallery;
+  }, [gallery]);
 
   useEffect(() => {
     if (initialPrompt && initialPrompt.trim()) {
@@ -180,13 +189,6 @@ export function ImageStudioView({
       onConsumeInitialPrompt?.();
     }
   }, [initialPrompt, onConsumeInitialPrompt]);
-
-  useEffect(() => {
-    return () => {
-      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-      objectUrlsRef.current = [];
-    };
-  }, []);
 
   useEffect(() => {
     if (cooldownSec <= 0) return;
@@ -236,6 +238,11 @@ export function ImageStudioView({
         : "Generando imagen..."
     );
 
+    // Ensure mobile users immediately see the loading card in the gallery column
+    window.setTimeout(() => {
+      outputRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 60);
+
     try {
       let finalPrompt = `${trimmed}, ${style.promptSuffix}`;
 
@@ -267,7 +274,10 @@ export function ImageStudioView({
       const encoded = encodeURIComponent(finalPrompt.slice(0, 600));
       const imageUrl = `https://image.pollinations.ai/prompt/${encoded}?width=${ratio.width}&height=${ratio.height}&nologo=true&seed=${seed}`;
 
-      const response = await fetch(imageUrl, { method: "GET" });
+      const response = await fetch(imageUrl, {
+        method: "GET",
+        signal: AbortSignal.timeout(40000),
+      });
 
       if (!response.ok) {
         const text = await response.text().catch(() => "");
@@ -293,7 +303,6 @@ export function ImageStudioView({
 
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
-      objectUrlsRef.current.push(objectUrl);
 
       const newItem: GeneratedImage = {
         id: `img-${Date.now()}`,
@@ -370,9 +379,6 @@ export function ImageStudioView({
 
   const handleDelete = (item: GeneratedImage) => {
     URL.revokeObjectURL(item.objectUrl);
-    objectUrlsRef.current = objectUrlsRef.current.filter(
-      (url) => url !== item.objectUrl
-    );
     setGallery((prev) => prev.filter((entry) => entry.id !== item.id));
     if (previewItem?.id === item.id) {
       setPreviewItem(null);
@@ -560,7 +566,23 @@ export function ImageStudioView({
         </form>
 
         {/* Gallery / Output Column */}
-        <div className="lg:col-span-7 space-y-6">
+        <div ref={outputRef} className="lg:col-span-7 space-y-6">
+          {error && (
+            <div
+              role="alert"
+              className="lg:hidden p-3.5 rounded-xl bg-danger-bg border border-danger-border text-xs text-danger-text flex items-start justify-between gap-2"
+            >
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                aria-label="Cerrar aviso"
+                className="p-0.5 hover:opacity-80 shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           {/* Quick starter ideas when empty */}
           {gallery.length === 0 && !isGenerating && (
             <div className="rounded-2xl bg-ivory border border-limestone p-6 sm:p-8">
@@ -573,7 +595,7 @@ export function ImageStudioView({
                     Tu galería aparecerá aquí
                   </h2>
                   <p className="text-xs text-stone">
-                    Prueba una de estas escenas o escribe la tuya a la izquierda
+                    Toca una escena para generarla al instante o escribe tu propia idea
                   </p>
                 </div>
               </div>
@@ -583,14 +605,24 @@ export function ImageStudioView({
                   <button
                     key={idea.title}
                     type="button"
-                    onClick={() => setPrompt(idea.prompt)}
-                    className="p-4 rounded-xl bg-alabaster border border-limestone hover:border-gold text-left transition-colors"
+                    disabled={isGenerating}
+                    onClick={() => {
+                      setPrompt(idea.prompt);
+                      void generateImage(idea.prompt);
+                    }}
+                    className="group p-4 rounded-xl bg-alabaster border border-limestone hover:border-gold hover:bg-gold-soft/35 text-left transition-colors disabled:opacity-50"
                   >
-                    <p className="text-sm font-semibold text-ink">
-                      {idea.title}
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-ink">
+                        {idea.title}
+                      </p>
+                      <Sparkles className="w-3.5 h-3.5 text-gold-deep shrink-0 opacity-75 group-hover:opacity-100" />
+                    </div>
                     <p className="text-xs text-stone mt-1 line-clamp-2 leading-relaxed">
                       {idea.prompt}
+                    </p>
+                    <p className="text-[11px] font-medium text-gold-deep mt-2">
+                      Toca para generar ahora
                     </p>
                   </button>
                 ))}

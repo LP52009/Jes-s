@@ -40,7 +40,7 @@ const DRAWER_LINKS: Array<{
   {
     id: "bible",
     title: "Biblia y Versiones",
-    subtitle: "Busca y compara 148 traducciones",
+    subtitle: "18 en español y 160+ traducciones",
     icon: BookMarked,
   },
   {
