@@ -501,6 +501,64 @@ async function startServer() {
     }
   });
 
+  app.post("/api/enhance-image-prompt", async (req: Request, res: Response) => {
+    try {
+      const body = (req.body ?? {}) as {
+        prompt?: string;
+        stylePrompt?: string;
+      };
+      const rawPrompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+      const stylePrompt =
+        typeof body.stylePrompt === "string" ? body.stylePrompt.trim() : "";
+
+      if (!rawPrompt) {
+        res.status(400).json({ error: "Escribe qué imagen deseas crear." });
+        return;
+      }
+
+      const fallbackPrompt = [rawPrompt, stylePrompt].filter(Boolean).join(", ");
+      const ai = getGeminiClient();
+      if (!ai) {
+        res.json({ enhancedPrompt: fallbackPrompt, enhanced: false });
+        return;
+      }
+
+      const interaction = await ai.interactions.create(
+        {
+          model: "gemini-3.5-flash-lite",
+          input: `User idea (Spanish): "${rawPrompt}".\nRequested visual style: "${stylePrompt}".\n\nConvert this into a single vivid, historically authentic English image-generation prompt (max 55 words). Focus on natural lighting, textures, accurate first-century architecture/nature when biblical, composition, and the requested style. Do NOT add quotes, markdown, labels, or explanations—return only the prompt text.`,
+          generation_config: {
+            thinking_level: "minimal",
+          },
+          store: false,
+        },
+        { retries: { strategy: "none" }, timeout_ms: 6000 }
+      );
+
+      const enhanced = interaction.output_text?.trim().replace(/^["']|["']$/g, "");
+      if (!enhanced) {
+        res.json({ enhancedPrompt: fallbackPrompt, enhanced: false });
+        return;
+      }
+
+      res.json({ enhancedPrompt: enhanced, enhanced: true });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Error desconocido";
+      console.error("Error en /api/enhance-image-prompt:", message);
+      const body = (req.body ?? {}) as {
+        prompt?: string;
+        stylePrompt?: string;
+      };
+      const fallback = [
+        typeof body.prompt === "string" ? body.prompt.trim() : "",
+        typeof body.stylePrompt === "string" ? body.stylePrompt.trim() : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
+      res.json({ enhancedPrompt: fallback, enhanced: false });
+    }
+  });
+
   if (!isProduction) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({

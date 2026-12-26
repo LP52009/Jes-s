@@ -14,7 +14,8 @@ interface HeaderShellProps {
 
 const NAV_ITEMS: Array<{ id: AppScreen; label: string }> = [
   { id: "chat", label: "FactosdeJesús Chat" },
-  { id: "devotional", label: "Devocional y Reflexiones" },
+  { id: "devotional", label: "Devocional" },
+  { id: "images", label: "Imágenes" },
   { id: "profile", label: "Perfil y Ajustes" },
 ];
 

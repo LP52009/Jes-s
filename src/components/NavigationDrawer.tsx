@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   BookOpen,
   ChevronRight,
+  ImagePlus,
   MessageSquareText,
   Moon,
   QrCode,
@@ -40,6 +41,12 @@ const DRAWER_LINKS: Array<{
     title: "Devocional y Reflexiones",
     subtitle: "Lectura diaria y diario personal",
     icon: BookOpen,
+  },
+  {
+    id: "images",
+    title: "Generador de imágenes",
+    subtitle: "Realistas y varios estilos",
+    icon: ImagePlus,
   },
   {
     id: "profile",

@@ -7,6 +7,7 @@ import {
 import { ChatView } from "./components/ChatView";
 import { DevotionalView } from "./components/DevotionalView";
 import { HeaderShell } from "./components/HeaderShell";
+import { ImageStudioView } from "./components/ImageStudioView";
 import { NavigationDrawer } from "./components/NavigationDrawer";
 import { ProfileSettingsView } from "./components/ProfileSettingsView";
 import { VoiceModeModal } from "./components/VoiceModeModal";
@@ -592,6 +593,8 @@ export default function App() {
             onOpenProfile={() => setActiveScreen("profile")}
           />
         )}
+
+        {activeScreen === "images" && <ImageStudioView />}
 
         {activeScreen === "profile" && (
           <ProfileSettingsView

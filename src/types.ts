@@ -1,4 +1,4 @@
-export type AppScreen = "chat" | "devotional" | "profile";
+export type AppScreen = "chat" | "devotional" | "images" | "profile";
 
 export type BibleTranslation = "RVR1960" | "NVI" | "LBLA";
 
