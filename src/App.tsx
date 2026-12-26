@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BookOpen, ImagePlus, MessageSquareText, User } from "lucide-react";
 import {
   AppInstallModal,
   MobileInstallBanner,
@@ -116,6 +117,9 @@ export default function App() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
   const [isVoiceModeOpen, setIsVoiceModeOpen] = useState(false);
+  const [imageSeedPrompt, setImageSeedPrompt] = useState<string | undefined>(
+    undefined
+  );
 
   const [profile, setProfile] = useState<UserProfile>(() => {
     const loaded = loadJson(STORAGE_KEYS.profile, DEFAULT_PROFILE);
@@ -560,7 +564,7 @@ export default function App() {
         onToggleTheme={handleToggleTheme}
       />
 
-      <main className="flex-1">
+      <main className="flex-1 pb-20 md:pb-0">
         {activeScreen === "chat" && (
           <ChatView
             messages={messages}
@@ -576,6 +580,10 @@ export default function App() {
               setSettings((prev) => ({ ...prev, ...next }))
             }
             onOpenVoiceMode={() => setIsVoiceModeOpen(true)}
+            onOpenImages={(seed) => {
+              setImageSeedPrompt(seed);
+              setActiveScreen("images");
+            }}
             isVoiceModeOpen={isVoiceModeOpen}
           />
         )}
@@ -594,7 +602,12 @@ export default function App() {
           />
         )}
 
-        {activeScreen === "images" && <ImageStudioView />}
+        {activeScreen === "images" && (
+          <ImageStudioView
+            initialPrompt={imageSeedPrompt}
+            onConsumeInitialPrompt={() => setImageSeedPrompt(undefined)}
+          />
+        )}
 
         {activeScreen === "profile" && (
           <ProfileSettingsView
@@ -614,6 +627,40 @@ export default function App() {
           />
         )}
       </main>
+
+      {/* Always-visible mobile bottom navigation bar */}
+      <nav
+        aria-label="Navegación rápida móvil"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-alabaster/98 backdrop-blur-md border-t border-limestone grid grid-cols-4"
+      >
+        {(
+          [
+            { id: "chat" as const, label: "Chat", icon: MessageSquareText },
+            { id: "devotional" as const, label: "Devocional", icon: BookOpen },
+            { id: "images" as const, label: "Imágenes", icon: ImagePlus },
+            { id: "profile" as const, label: "Perfil", icon: User },
+          ]
+        ).map((item) => {
+          const Icon = item.icon;
+          const active = activeScreen === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveScreen(item.id)}
+              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+                active ? "text-gold-deep" : "text-stone hover:text-ink"
+              }`}
+            >
+              <Icon
+                className={`w-5 h-5 ${active ? "text-gold" : ""}`}
+                strokeWidth={active ? 2.1 : 1.75}
+              />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       <AppInstallModal
         isOpen={isQRModalOpen}

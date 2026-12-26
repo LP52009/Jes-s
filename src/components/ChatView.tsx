@@ -5,6 +5,7 @@ import {
   Bookmark,
   Check,
   Copy,
+  ImagePlus,
   Loader2,
   Mic,
   RefreshCw,
@@ -31,6 +32,7 @@ interface ChatViewProps {
   onOpenProfile: () => void;
   onUpdateSettings: (next: Partial<ReadingSettings>) => void;
   onOpenVoiceMode: () => void;
+  onOpenImages: (seedPrompt?: string) => void;
   isVoiceModeOpen: boolean;
 }
 
@@ -85,6 +87,7 @@ export function ChatView({
   onOpenProfile,
   onUpdateSettings,
   onOpenVoiceMode,
+  onOpenImages,
   isVoiceModeOpen,
 }: ChatViewProps) {
   const [draft, setDraft] = useState("");
@@ -488,6 +491,16 @@ export function ChatView({
                   aria-label="Escribe tu consulta para FactosdeJesús"
                   className="flex-1 bg-transparent resize-none text-[15px] text-ink placeholder:text-stone focus:outline-none py-2 px-1 max-h-32 disabled:opacity-70"
                 />
+
+                <button
+                  type="button"
+                  onClick={() => onOpenImages(draft.trim() || undefined)}
+                  aria-label="Crear imagen"
+                  title="Generar imagen (100% realista u otros estilos)"
+                  className="min-h-[42px] min-w-[42px] rounded-xl text-umber hover:text-ink hover:bg-parchment flex items-center justify-center transition-colors shrink-0"
+                >
+                  <ImagePlus className="w-5 h-5" strokeWidth={1.75} />
+                </button>
 
                 <button
                   type="button"

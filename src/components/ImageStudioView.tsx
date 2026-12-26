@@ -151,8 +151,16 @@ function slugifyFilename(text: string): string {
   return clean || "imagen";
 }
 
-export function ImageStudioView() {
-  const [prompt, setPrompt] = useState("");
+interface ImageStudioViewProps {
+  initialPrompt?: string;
+  onConsumeInitialPrompt?: () => void;
+}
+
+export function ImageStudioView({
+  initialPrompt,
+  onConsumeInitialPrompt,
+}: ImageStudioViewProps) {
+  const [prompt, setPrompt] = useState(initialPrompt ?? "");
   const [styleId, setStyleId] = useState("photorealistic");
   const [ratioId, setRatioId] = useState("1:1");
   const [enhancePrompt, setEnhancePrompt] = useState(true);
@@ -165,6 +173,13 @@ export function ImageStudioView() {
   const [downloadedId, setDownloadedId] = useState<string | null>(null);
 
   const objectUrlsRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    if (initialPrompt && initialPrompt.trim()) {
+      setPrompt(initialPrompt.trim());
+      onConsumeInitialPrompt?.();
+    }
+  }, [initialPrompt, onConsumeInitialPrompt]);
 
   useEffect(() => {
     return () => {

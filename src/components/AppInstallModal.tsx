@@ -608,7 +608,7 @@ export function MobileInstallBanner({
     <div
       role="region"
       aria-label="Instalar aplicación FactosdeJesús"
-      className="sm:hidden fixed bottom-3 inset-x-3 z-40 rounded-2xl bg-ivory/98 backdrop-blur-md border border-gold-line shadow-xl px-3.5 py-3 flex items-center gap-3"
+      className="md:hidden fixed bottom-[74px] inset-x-3 z-40 rounded-2xl bg-ivory/98 backdrop-blur-md border border-gold-line shadow-xl px-3.5 py-3 flex items-center gap-3"
     >
       <img
         src="/pwa-192x192.png"
