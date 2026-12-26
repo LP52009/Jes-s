@@ -236,10 +236,10 @@ export function NavigationDrawer({
                 <QrCode className="w-4 h-4 text-gold-deep shrink-0" />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-ink truncate">
-                    Instalar App / QR
+                    Descargar App
                   </p>
                   <p className="text-xs text-umber truncate">
-                    Abrir en tu celular como app
+                    Directo sin QR o con código QR
                   </p>
                 </div>
               </div>

@@ -627,7 +627,7 @@ export function ProfileSettingsView({
             id="app-qr-heading"
             className="font-serif text-2xl font-semibold text-ink mb-3.5"
           >
-            Aplicación móvil y código QR
+            Aplicación móvil (con o sin QR)
           </h2>
           <AppQRPanel />
         </section>
