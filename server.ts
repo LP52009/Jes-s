@@ -93,6 +93,548 @@ async function startServer() {
     res.json({ ok: true });
   });
 
+  // ---- Multi-version Bible proxy (bolls.life — free, cached, HTML-sanitized) ----
+  interface BollsTranslationRaw {
+    short_name?: string;
+    full_name?: string;
+    updated?: number;
+    ablated?: boolean;
+  }
+
+  interface BollsLanguageRaw {
+    language?: string;
+    translations?: BollsTranslationRaw[];
+  }
+
+  interface CachedBibleTranslation {
+    shortName: string;
+    fullName: string;
+    language: string;
+    languageGroup: string;
+  }
+
+  interface CachedLanguageGroup {
+    language: string;
+    displayName: string;
+    translations: Array<{ shortName: string; fullName: string }>;
+  }
+
+  interface CachedTranslationsPayload {
+    totalTranslations: number;
+    totalLanguages: number;
+    groups: CachedLanguageGroup[];
+    fetchedAt: number;
+  }
+
+  interface BibleVerseItem {
+    verse: number;
+    text: string;
+  }
+
+  const TRANSLATIONS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+  let translationsCache: CachedTranslationsPayload | null = null;
+  let translationsAllowlist = new Map<string, CachedBibleTranslation>();
+  const chapterCache = new Map<string, { verses: BibleVerseItem[]; at: number }>();
+  const searchCache = new Map<
+    string,
+    {
+      results: Array<{
+        book: number;
+        chapter: number;
+        verse: number;
+        text: string;
+      }>;
+      total: number;
+      at: number;
+    }
+  >();
+
+  function setBoundedCache<T>(
+    cache: Map<string, T>,
+    key: string,
+    value: T,
+    maxSize: number
+  ): void {
+    if (cache.has(key)) {
+      cache.delete(key);
+    } else if (cache.size >= maxSize) {
+      const oldestKey = cache.keys().next().value;
+      if (oldestKey !== undefined) cache.delete(oldestKey);
+    }
+    cache.set(key, value);
+  }
+
+  function decodeHtmlEntities(input: string): string {
+    return input
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&laquo;/gi, "«")
+      .replace(/&raquo;/gi, "»")
+      .replace(/&mdash;/gi, "—")
+      .replace(/&ndash;/gi, "–")
+      .replace(/&hellip;/gi, "…")
+      .replace(/&#(\d+);/g, (_m, dec) => {
+        const code = Number.parseInt(dec, 10);
+        return Number.isFinite(code) && code > 0 && code < 0x110000
+          ? String.fromCodePoint(code)
+          : "";
+      })
+      .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => {
+        const code = Number.parseInt(hex, 16);
+        return Number.isFinite(code) && code > 0 && code < 0x110000
+          ? String.fromCodePoint(code)
+          : "";
+      });
+  }
+
+  function sanitizeBibleText(raw: unknown): string {
+    if (typeof raw !== "string") return "";
+    // Remove Strong's numbers (<S>...</S>) and footnote tags (<f>...</f>) cleanly
+    const stripped = raw
+      .replace(/<S>[\s\S]*?<\/S>/gi, "")
+      .replace(/<f>[\s\S]*?<\/f>/gi, "")
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/<[^>]+>/g, "");
+    return decodeHtmlEntities(stripped).replace(/\s{2,}/g, " ").trim();
+  }
+
+  function normalizeLanguageLabel(rawLang: string): string {
+    if (/espa/i.test(rawLang) || /spanish/i.test(rawLang)) return "Español";
+    if (/english/i.test(rawLang)) return "English";
+    if (/portug/i.test(rawLang)) return "Português";
+    if (/fran/i.test(rawLang) || /french/i.test(rawLang)) return "Français";
+    if (/ital/i.test(rawLang)) return "Italiano";
+    if (/german|deutsch/i.test(rawLang)) return "Deutsch";
+    return rawLang.trim();
+  }
+
+  function languageSortRank(displayName: string): number {
+    if (displayName === "Español") return 0;
+    if (displayName === "English") return 1;
+    if (displayName === "Português") return 2;
+    if (displayName === "Français") return 3;
+    if (displayName === "Italiano") return 4;
+    if (displayName === "Deutsch") return 5;
+    if (/greek|ελλην/i.test(displayName)) return 6;
+    if (/hebrew|עברית/i.test(displayName)) return 7;
+    if (/latin/i.test(displayName)) return 8;
+    return 100;
+  }
+
+  const SPANISH_VERSION_RANK: Record<string, number> = {
+    RV1960: 0,
+    NTV: 1,
+    LBLA: 2,
+    PDT: 3,
+    BTX3: 4,
+    RV2004: 5,
+    NTBT: 6,
+  };
+
+  async function loadTranslations(): Promise<CachedTranslationsPayload> {
+    if (
+      translationsCache &&
+      Date.now() - translationsCache.fetchedAt < TRANSLATIONS_CACHE_TTL_MS
+    ) {
+      return translationsCache;
+    }
+
+    const response = await fetch(
+      "https://bolls.life/static/bolls/app/views/languages.json",
+      { signal: AbortSignal.timeout(10000) }
+    );
+    if (!response.ok) {
+      throw new Error(`No se pudo obtener la lista de versiones (${response.status})`);
+    }
+
+    const raw = (await response.json()) as BollsLanguageRaw[];
+    const allowlist = new Map<string, CachedBibleTranslation>();
+    const groups: CachedLanguageGroup[] = [];
+    let totalTranslations = 0;
+
+    for (const langEntry of Array.isArray(raw) ? raw : []) {
+      const rawLang = typeof langEntry.language === "string" ? langEntry.language : "";
+      if (!rawLang) continue;
+      const displayName = normalizeLanguageLabel(rawLang);
+      const activeItems: Array<{ shortName: string; fullName: string }> = [];
+
+      for (const tr of Array.isArray(langEntry.translations)
+        ? langEntry.translations
+        : []) {
+        if (tr.ablated) continue;
+        const shortName = typeof tr.short_name === "string" ? tr.short_name.trim() : "";
+        const fullName = typeof tr.full_name === "string" ? tr.full_name.trim() : shortName;
+        if (!shortName || !/^[A-Za-z0-9_-]{1,20}$/.test(shortName)) continue;
+
+        activeItems.push({ shortName, fullName });
+        allowlist.set(shortName.toUpperCase(), {
+          shortName,
+          fullName,
+          language: rawLang,
+          languageGroup: displayName,
+        });
+        totalTranslations += 1;
+      }
+
+      if (activeItems.length === 0) continue;
+
+      if (displayName === "Español") {
+        activeItems.sort(
+          (a, b) =>
+            (SPANISH_VERSION_RANK[a.shortName] ?? 99) -
+            (SPANISH_VERSION_RANK[b.shortName] ?? 99)
+        );
+      } else {
+        activeItems.sort((a, b) => a.fullName.localeCompare(b.fullName, "es"));
+      }
+
+      groups.push({
+        language: rawLang,
+        displayName,
+        translations: activeItems,
+      });
+    }
+
+    groups.sort((a, b) => {
+      const rankDiff = languageSortRank(a.displayName) - languageSortRank(b.displayName);
+      if (rankDiff !== 0) return rankDiff;
+      return a.displayName.localeCompare(b.displayName, "es");
+    });
+
+    translationsAllowlist = allowlist;
+    translationsCache = {
+      totalTranslations,
+      totalLanguages: groups.length,
+      groups,
+      fetchedAt: Date.now(),
+    };
+    return translationsCache;
+  }
+
+  async function resolveSafeTranslation(rawCode: unknown): Promise<CachedBibleTranslation | null> {
+    if (typeof rawCode !== "string") return null;
+    const trimmed = rawCode.trim();
+    if (!/^[A-Za-z0-9_-]{1,20}$/.test(trimmed)) return null;
+    await loadTranslations();
+    // Map common alias RVR1960 -> RV1960
+    const normalized =
+      trimmed.toUpperCase() === "RVR1960" ? "RV1960" : trimmed.toUpperCase();
+    return translationsAllowlist.get(normalized) ?? null;
+  }
+
+  async function fetchChapterVerses(
+    translationCode: string,
+    book: number,
+    chapter: number
+  ): Promise<BibleVerseItem[]> {
+    const cacheKey = `${translationCode}:${book}:${chapter}`;
+    const cached = chapterCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < TRANSLATIONS_CACHE_TTL_MS) {
+      return cached.verses;
+    }
+
+    const url = `https://bolls.life/get-text/${encodeURIComponent(
+      translationCode
+    )}/${book}/${chapter}/`;
+    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) {
+      throw new Error(`No se pudo cargar el capítulo (${response.status})`);
+    }
+
+    const data = (await response.json()) as Array<{
+      verse?: number;
+      text?: string;
+    }>;
+    const verses: BibleVerseItem[] = Array.isArray(data)
+      ? data
+          .filter(
+            (v) =>
+              typeof v.verse === "number" &&
+              Number.isFinite(v.verse) &&
+              typeof v.text === "string"
+          )
+          .map((v) => ({
+            verse: v.verse as number,
+            text: sanitizeBibleText(v.text),
+          }))
+          .filter((v) => v.text.length > 0)
+      : [];
+
+    setBoundedCache(chapterCache, cacheKey, { verses, at: Date.now() }, 300);
+    return verses;
+  }
+
+  app.get("/api/bible/translations", async (_req: Request, res: Response) => {
+    try {
+      const data = await loadTranslations();
+      res.json({
+        totalTranslations: data.totalTranslations,
+        totalLanguages: data.totalLanguages,
+        groups: data.groups,
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Error desconocido";
+      console.error("Error en /api/bible/translations:", message);
+      res.status(502).json({
+        error: "No se pudo cargar el catálogo de versiones bíblicas.",
+      });
+    }
+  });
+
+  app.get("/api/bible/chapter", async (req: Request, res: Response) => {
+    try {
+      const translation = await resolveSafeTranslation(
+        req.query.translation ?? "RV1960"
+      );
+      if (!translation) {
+        res.status(400).json({ error: "Versión bíblica no válida o no disponible." });
+        return;
+      }
+
+      const book = Number.parseInt(String(req.query.book ?? ""), 10);
+      const chapter = Number.parseInt(String(req.query.chapter ?? ""), 10);
+      if (
+        !Number.isFinite(book) ||
+        book < 1 ||
+        book > 66 ||
+        !Number.isFinite(chapter) ||
+        chapter < 1 ||
+        chapter > 150
+      ) {
+        res.status(400).json({ error: "Libro o capítulo fuera de rango." });
+        return;
+      }
+
+      const verses = await fetchChapterVerses(
+        translation.shortName,
+        book,
+        chapter
+      );
+      res.json({
+        translation: translation.shortName,
+        translationName: translation.fullName,
+        languageGroup: translation.languageGroup,
+        book,
+        chapter,
+        verses,
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Error desconocido";
+      console.error("Error en /api/bible/chapter:", message);
+      res.status(502).json({
+        error: "No se pudo cargar el capítulo solicitado. Inténtalo nuevamente.",
+      });
+    }
+  });
+
+  app.get("/api/bible/search", async (req: Request, res: Response) => {
+    try {
+      const translation = await resolveSafeTranslation(
+        req.query.translation ?? "RV1960"
+      );
+      if (!translation) {
+        res.status(400).json({ error: "Versión bíblica no válida o no disponible." });
+        return;
+      }
+
+      const query = String(req.query.q ?? "").trim();
+      if (query.length < 2 || query.length > 100) {
+        res.status(400).json({
+          error: "Escribe al menos 2 caracteres para buscar en la Biblia.",
+        });
+        return;
+      }
+
+      const rawLimit = Number.parseInt(String(req.query.limit ?? "30"), 10);
+      const limit = Number.isFinite(rawLimit)
+        ? Math.min(Math.max(rawLimit, 1), 60)
+        : 30;
+
+      const cacheKey = `${translation.shortName}:${query.toLowerCase()}:${limit}`;
+      const cached = searchCache.get(cacheKey);
+      if (cached && Date.now() - cached.at < 60 * 60 * 1000) {
+        res.json({
+          translation: translation.shortName,
+          translationName: translation.fullName,
+          query,
+          total: cached.total,
+          results: cached.results,
+        });
+        return;
+      }
+
+      const url = `https://bolls.life/v2/find/${encodeURIComponent(
+        translation.shortName
+      )}?search=${encodeURIComponent(query)}&limit=${limit}`;
+      const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+      if (!response.ok) {
+        throw new Error(`Error al buscar (${response.status})`);
+      }
+
+      const data = (await response.json()) as {
+        results?: Array<{
+          book?: number;
+          chapter?: number;
+          verse?: number;
+          text?: string;
+        }>;
+        total?: number;
+      };
+
+      const results = Array.isArray(data.results)
+        ? data.results
+            .filter(
+              (r) =>
+                typeof r.book === "number" &&
+                typeof r.chapter === "number" &&
+                typeof r.verse === "number" &&
+                typeof r.text === "string"
+            )
+            .map((r) => ({
+              book: r.book as number,
+              chapter: r.chapter as number,
+              verse: r.verse as number,
+              text: sanitizeBibleText(r.text),
+            }))
+            .filter((r) => r.text.length > 0)
+        : [];
+
+      const total =
+        typeof data.total === "number" && Number.isFinite(data.total)
+          ? data.total
+          : results.length;
+
+      setBoundedCache(
+        searchCache,
+        cacheKey,
+        { results, total, at: Date.now() },
+        150
+      );
+
+      res.json({
+        translation: translation.shortName,
+        translationName: translation.fullName,
+        query,
+        total,
+        results,
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Error desconocido";
+      console.error("Error en /api/bible/search:", message);
+      res.status(502).json({
+        error: "No se pudo completar la búsqueda bíblica. Inténtalo de nuevo.",
+      });
+    }
+  });
+
+  app.post("/api/bible/compare", async (req: Request, res: Response) => {
+    try {
+      const body = (req.body ?? {}) as {
+        translations?: unknown[];
+        book?: number;
+        chapter?: number;
+        verseStart?: number;
+        verseEnd?: number;
+      };
+
+      const book = Number(body.book);
+      const chapter = Number(body.chapter);
+      const verseStart = Number(body.verseStart);
+      const rawEnd = body.verseEnd !== undefined ? Number(body.verseEnd) : verseStart;
+      const verseEnd = Math.min(Math.max(rawEnd, verseStart), verseStart + 15);
+
+      if (
+        !Number.isInteger(book) ||
+        book < 1 ||
+        book > 66 ||
+        !Number.isInteger(chapter) ||
+        chapter < 1 ||
+        chapter > 150 ||
+        !Number.isInteger(verseStart) ||
+        verseStart < 1
+      ) {
+        res.status(400).json({ error: "Referencia bíblica no válida." });
+        return;
+      }
+
+      const requested = Array.isArray(body.translations)
+        ? body.translations.slice(0, 14)
+        : [];
+
+      if (requested.length === 0) {
+        res.status(400).json({ error: "Selecciona al menos una versión." });
+        return;
+      }
+
+      const resolvedList: CachedBibleTranslation[] = [];
+      const seen = new Set<string>();
+      for (const code of requested) {
+        const info = await resolveSafeTranslation(code);
+        if (info && !seen.has(info.shortName)) {
+          seen.add(info.shortName);
+          resolvedList.push(info);
+        }
+      }
+
+      if (resolvedList.length === 0) {
+        res.status(400).json({ error: "Ninguna versión solicitada está disponible." });
+        return;
+      }
+
+      const settled = await Promise.allSettled(
+        resolvedList.map(async (tr) => {
+          const chapterVerses = await fetchChapterVerses(
+            tr.shortName,
+            book,
+            chapter
+          );
+          const matched = chapterVerses.filter(
+            (v) => v.verse >= verseStart && v.verse <= verseEnd
+          );
+          return {
+            translation: tr.shortName,
+            fullName: tr.fullName,
+            languageGroup: tr.languageGroup,
+            verses: matched,
+          };
+        })
+      );
+
+      const items = settled
+        .map((result, idx) => {
+          if (result.status === "fulfilled") {
+            return { ...result.value, available: result.value.verses.length > 0 };
+          }
+          const tr = resolvedList[idx];
+          return {
+            translation: tr.shortName,
+            fullName: tr.fullName,
+            languageGroup: tr.languageGroup,
+            verses: [],
+            available: false,
+          };
+        });
+
+      res.json({
+        book,
+        chapter,
+        verseStart,
+        verseEnd,
+        items,
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Error desconocido";
+      console.error("Error en /api/bible/compare:", message);
+      res.status(502).json({
+        error: "No se pudieron comparar las versiones en este momento.",
+      });
+    }
+  });
+
   app.post("/api/chat", async (req: Request, res: Response) => {
     try {
       const body = (req.body ?? {}) as ChatRequestBody;

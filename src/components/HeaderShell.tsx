@@ -13,10 +13,11 @@ interface HeaderShellProps {
 }
 
 const NAV_ITEMS: Array<{ id: AppScreen; label: string }> = [
-  { id: "chat", label: "FactosdeJesús Chat" },
+  { id: "chat", label: "Chat" },
+  { id: "bible", label: "Biblia" },
   { id: "devotional", label: "Devocional" },
   { id: "images", label: "Imágenes" },
-  { id: "profile", label: "Perfil y Ajustes" },
+  { id: "profile", label: "Perfil" },
 ];
 
 export function HeaderShell({
@@ -56,7 +57,7 @@ export function HeaderShell({
         {/* Zone 2: Clean single-line text navigation links */}
         <nav
           aria-label="Navegación principal"
-          className="hidden md:flex items-center gap-7"
+          className="hidden md:flex items-center gap-5 lg:gap-7"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = activeScreen === item.id;

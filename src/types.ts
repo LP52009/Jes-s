@@ -1,4 +1,4 @@
-export type AppScreen = "chat" | "devotional" | "images" | "profile";
+export type AppScreen = "chat" | "devotional" | "bible" | "images" | "profile";
 
 export type BibleTranslation = "RVR1960" | "NVI" | "LBLA";
 
@@ -63,3 +63,41 @@ export interface DevotionalEntry {
   reflectionParagraphs: string[];
   prayerPrompt: string;
 }
+
+export interface BibleTranslationSummary {
+  shortName: string;
+  fullName: string;
+}
+
+export interface BibleLanguageGroup {
+  language: string;
+  displayName: string;
+  translations: BibleTranslationSummary[];
+}
+
+export interface BibleTranslationsCatalog {
+  totalTranslations: number;
+  totalLanguages: number;
+  groups: BibleLanguageGroup[];
+}
+
+export interface BibleVerseItem {
+  verse: number;
+  text: string;
+}
+
+export interface BibleSearchHit {
+  book: number;
+  chapter: number;
+  verse: number;
+  text: string;
+}
+
+export interface BibleCompareItem {
+  translation: string;
+  fullName: string;
+  languageGroup: string;
+  verses: BibleVerseItem[];
+  available: boolean;
+}
+

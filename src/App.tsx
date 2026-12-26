@@ -1,10 +1,17 @@
 import { useEffect, useState } from "react";
-import { BookOpen, ImagePlus, MessageSquareText, User } from "lucide-react";
+import {
+  BookMarked,
+  BookOpen,
+  ImagePlus,
+  MessageSquareText,
+  User,
+} from "lucide-react";
 import {
   AppInstallModal,
   MobileInstallBanner,
   OfflineIndicator,
 } from "./components/AppInstallModal";
+import { BibleView } from "./components/BibleView";
 import { ChatView } from "./components/ChatView";
 import { DevotionalView } from "./components/DevotionalView";
 import { HeaderShell } from "./components/HeaderShell";
@@ -602,6 +609,14 @@ export default function App() {
           />
         )}
 
+        {activeScreen === "bible" && (
+          <BibleView
+            settings={settings}
+            onSaveVerseToReflections={handleAddReflection}
+            onAskInChat={handleAskInChat}
+          />
+        )}
+
         {activeScreen === "images" && (
           <ImageStudioView
             initialPrompt={imageSeedPrompt}
@@ -631,11 +646,12 @@ export default function App() {
       {/* Always-visible mobile bottom navigation bar */}
       <nav
         aria-label="Navegación rápida móvil"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-alabaster/98 backdrop-blur-md border-t border-limestone grid grid-cols-4"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-alabaster/98 backdrop-blur-md border-t border-limestone grid grid-cols-5"
       >
         {(
           [
             { id: "chat" as const, label: "Chat", icon: MessageSquareText },
+            { id: "bible" as const, label: "Biblia", icon: BookMarked },
             { id: "devotional" as const, label: "Devocional", icon: BookOpen },
             { id: "images" as const, label: "Imágenes", icon: ImagePlus },
             { id: "profile" as const, label: "Perfil", icon: User },
@@ -648,7 +664,7 @@ export default function App() {
               key={item.id}
               type="button"
               onClick={() => setActiveScreen(item.id)}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+              className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
                 active ? "text-gold-deep" : "text-stone hover:text-ink"
               }`}
             >

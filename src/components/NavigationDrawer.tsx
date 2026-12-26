@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  BookMarked,
   BookOpen,
   ChevronRight,
   ImagePlus,
@@ -35,6 +36,12 @@ const DRAWER_LINKS: Array<{
     title: "FactosdeJesús Chat",
     subtitle: "Consultas históricas y bíblicas",
     icon: MessageSquareText,
+  },
+  {
+    id: "bible",
+    title: "Biblia y Versiones",
+    subtitle: "Busca y compara 148 traducciones",
+    icon: BookMarked,
   },
   {
     id: "devotional",
