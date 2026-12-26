@@ -418,6 +418,20 @@ export function ChatView({
               </div>
             )}
 
+            {tts.notice && !recorder.error && !tts.error && (
+              <div className="px-3.5 py-2 rounded-xl bg-[#F5ECD8]/80 border border-[#DFC99B] text-xs text-[#805C1B] flex items-center justify-between gap-2">
+                <span>{tts.notice}</span>
+                <button
+                  type="button"
+                  onClick={() => tts.clearError()}
+                  aria-label="Cerrar aviso"
+                  className="p-1 rounded-md hover:bg-[#E8D6B0]"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
             {recorder.isRecording ? (
               <div className="flex items-center gap-3 bg-[#1F1A14] text-[#FAF7F2] rounded-2xl px-4 py-2.5 min-h-[60px]">
                 <button

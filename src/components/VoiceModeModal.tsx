@@ -9,11 +9,12 @@ export const VOICE_OPTIONS: Array<{
   label: string;
   tone: string;
 }> = [
-  { id: "Kore", label: "Kore", tone: "Cálida y clara" },
-  { id: "Zephyr", label: "Zephyr", tone: "Serena y amable" },
-  { id: "Puck", label: "Puck", tone: "Ágil y natural" },
-  { id: "Charon", label: "Charon", tone: "Profunda y pausada" },
-  { id: "Fenrir", label: "Fenrir", tone: "Firme y cercana" },
+  { id: "device", label: "Dispositivo", tone: "Gratuita e ilimitada" },
+  { id: "Kore", label: "Kore", tone: "Cálida y clara (Gemini)" },
+  { id: "Zephyr", label: "Zephyr", tone: "Serena y amable (Gemini)" },
+  { id: "Puck", label: "Puck", tone: "Ágil y natural (Gemini)" },
+  { id: "Charon", label: "Charon", tone: "Profunda y pausada (Gemini)" },
+  { id: "Fenrir", label: "Fenrir", tone: "Firme y cercana (Gemini)" },
 ];
 
 type VoicePhase =
@@ -535,6 +536,11 @@ export function VoiceModeModal({
           {assistantCaption && (
             <p className="text-sm sm:text-[15px] leading-relaxed text-[#1F1A14] line-clamp-4 max-w-lg mx-auto">
               {assistantCaption.replace(/\*\*/g, "")}
+            </p>
+          )}
+          {tts.notice && !displayedError && (
+            <p className="text-xs text-[#805C1B] bg-[#F5ECD8]/80 border border-[#DFC99B] rounded-xl px-4 py-2 max-w-md mx-auto">
+              {tts.notice}
             </p>
           )}
           {displayedError && (

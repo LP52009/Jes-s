@@ -299,31 +299,45 @@ async function startServer() {
         return;
       }
 
-      const interaction = await client.interactions.create({
-        model: "gemini-3.5-transcribe",
-        input: [
-          {
-            type: "audio",
-            data: audio,
-            mime_type: safeMime,
-          },
-          {
-            type: "text",
-            text: "Transcribe exactamente lo que dice la persona en este audio en español. Devuelve solo el texto transcrito, sin comillas ni comentarios. Si no se escucha voz clara o es solo silencio, devuelve vacío.",
-          },
-        ],
-        store: false,
-      });
+      const interaction = await client.interactions.create(
+        {
+          model: "gemini-3.5-transcribe",
+          input: [
+            {
+              type: "audio",
+              data: audio,
+              mime_type: safeMime,
+            },
+            {
+              type: "text",
+              text: "Transcribe exactamente lo que dice la persona en este audio en español. Devuelve solo el texto transcrito, sin comillas ni comentarios. Si no se escucha voz clara o es solo silencio, devuelve vacío.",
+            },
+          ],
+          store: false,
+        },
+        { retries: { strategy: "none" }, timeout_ms: 12000 }
+      );
 
       const text = interaction.output_text?.trim() ?? "";
       res.json({ text });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Error desconocido";
+      const bodyDetail =
+        typeof (err as { body?: unknown })?.body === "string"
+          ? (err as { body: string }).body
+          : "";
+      const combined = `${message} ${bodyDetail}`;
       console.error("Error en /api/transcribe:", message);
 
-      if (message.includes("429") || message.includes("RESOURCE_EXHAUSTED")) {
+      if (
+        combined.includes("429") ||
+        combined.includes("RESOURCE_EXHAUSTED") ||
+        combined.includes("too_many_requests")
+      ) {
         res.status(429).json({
-          error: "Límite temporal alcanzado al transcribir audio. Espera unos segundos.",
+          error:
+            "Se alcanzó el límite temporal de transcripción de Gemini en el plan gratuito.",
+          code: "RATE_LIMIT",
         });
         return;
       }
@@ -363,27 +377,30 @@ async function startServer() {
       const wantsStream = body.stream !== false;
 
       if (wantsStream) {
-        const stream = await client.interactions.create({
-          model: "gemini-3.8-flash-lite-tts",
-          input: [
-            {
-              type: "text",
-              text: cleanedText,
-              annotations: [
-                {
-                  type: "speech_metadata",
-                  style: "Voz cálida, serena, clara y natural en español, como un guía de estudio amable.",
-                },
-              ],
+        const stream = await client.interactions.create(
+          {
+            model: "gemini-3.8-flash-lite-tts",
+            input: [
+              {
+                type: "text",
+                text: cleanedText,
+                annotations: [
+                  {
+                    type: "speech_metadata",
+                    style: "Voz cálida, serena, clara y natural en español, como un guía de estudio amable.",
+                  },
+                ],
+              },
+            ],
+            response_format: { type: "audio" },
+            generation_config: {
+              speech_config: [{ language: "es-ES", voice }],
             },
-          ],
-          response_format: { type: "audio" },
-          generation_config: {
-            speech_config: [{ language: "es-ES", voice }],
+            stream: true,
+            store: false,
           },
-          stream: true,
-          store: false,
-        });
+          { retries: { strategy: "none" }, timeout_ms: 8000 }
+        );
 
         res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
         res.setHeader("Cache-Control", "no-cache, no-transform");
@@ -425,26 +442,29 @@ async function startServer() {
         return;
       }
 
-      const interaction = await client.interactions.create({
-        model: "gemini-3.8-flash-lite-tts",
-        input: [
-          {
-            type: "text",
-            text: cleanedText,
-            annotations: [
-              {
-                type: "speech_metadata",
-                style: "Voz cálida, serena, clara y natural en español.",
-              },
-            ],
+      const interaction = await client.interactions.create(
+        {
+          model: "gemini-3.8-flash-lite-tts",
+          input: [
+            {
+              type: "text",
+              text: cleanedText,
+              annotations: [
+                {
+                  type: "speech_metadata",
+                  style: "Voz cálida, serena, clara y natural en español.",
+                },
+              ],
+            },
+          ],
+          response_format: { type: "audio" },
+          generation_config: {
+            speech_config: [{ language: "es-ES", voice }],
           },
-        ],
-        response_format: { type: "audio" },
-        generation_config: {
-          speech_config: [{ language: "es-ES", voice }],
+          store: false,
         },
-        store: false,
-      });
+        { retries: { strategy: "none" }, timeout_ms: 10000 }
+      );
 
       const audio = interaction.output_audio;
       if (!audio?.data) {
@@ -455,11 +475,22 @@ async function startServer() {
       res.json({ audio: audio.data, mimeType: audio.mime_type || "audio/wav" });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Error desconocido";
+      const bodyDetail =
+        typeof (err as { body?: unknown })?.body === "string"
+          ? (err as { body: string }).body
+          : "";
+      const combined = `${message} ${bodyDetail}`;
       console.error("Error en /api/tts:", message);
 
-      if (message.includes("429") || message.includes("RESOURCE_EXHAUSTED")) {
+      if (
+        combined.includes("429") ||
+        combined.includes("RESOURCE_EXHAUSTED") ||
+        combined.includes("too_many_requests")
+      ) {
         res.status(429).json({
-          error: "Límite temporal alcanzado al generar voz. Espera unos segundos.",
+          error:
+            "Se alcanzó el límite gratuito de voz de Gemini (10/día). Se usará la voz de tu dispositivo.",
+          code: "RATE_LIMIT",
         });
         return;
       }
