@@ -10,6 +10,7 @@ import {
   AppInstallModal,
   MobileInstallBanner,
   OfflineIndicator,
+  type InstallModalTab,
 } from "./components/AppInstallModal";
 import { BibleView } from "./components/BibleView";
 import { ChatView } from "./components/ChatView";
@@ -123,7 +124,33 @@ export default function App() {
   const [activeScreen, setActiveScreen] = useState<AppScreen>("profile");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
+  const [installModalTab, setInstallModalTab] =
+    useState<InstallModalTab>("direct");
   const [isVoiceModeOpen, setIsVoiceModeOpen] = useState(false);
+
+  const openInstallModal = (tab: InstallModalTab = "direct") => {
+    setInstallModalTab(tab);
+    setIsQRModalOpen(true);
+  };
+
+  // Auto-open install modal when arriving from a shared WhatsApp / Instagram link (?instalar=1)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("instalar") === "1") {
+        setInstallModalTab("direct");
+        setIsQRModalOpen(true);
+        params.delete("instalar");
+        const nextSearch = params.toString();
+        const nextUrl = `${window.location.pathname}${
+          nextSearch ? `?${nextSearch}` : ""
+        }${window.location.hash}`;
+        window.history.replaceState({}, "", nextUrl);
+      }
+    } catch {
+      // Ignore URL parse errors
+    }
+  }, []);
   const [imageSeedPrompt, setImageSeedPrompt] = useState<string | undefined>(
     undefined
   );
@@ -554,7 +581,8 @@ export default function App() {
         onSelectScreen={setActiveScreen}
         onOpenDrawer={() => setIsDrawerOpen(true)}
         onNewChat={handleNewChat}
-        onOpenQRModal={() => setIsQRModalOpen(true)}
+        onOpenQRModal={() => openInstallModal("direct")}
+        onOpenShareModal={() => openInstallModal("share")}
         theme={activeTheme}
         onToggleTheme={handleToggleTheme}
       />
@@ -566,7 +594,8 @@ export default function App() {
         onSelectScreen={setActiveScreen}
         translation={settings.translation}
         profile={profile}
-        onOpenQRModal={() => setIsQRModalOpen(true)}
+        onOpenQRModal={() => openInstallModal("direct")}
+        onOpenShareModal={() => openInstallModal("share")}
         theme={activeTheme}
         onToggleTheme={handleToggleTheme}
       />
@@ -680,10 +709,13 @@ export default function App() {
 
       <AppInstallModal
         isOpen={isQRModalOpen}
+        initialTab={installModalTab}
         onClose={() => setIsQRModalOpen(false)}
       />
       {!isVoiceModeOpen && (
-        <MobileInstallBanner onOpenQRModal={() => setIsQRModalOpen(true)} />
+        <MobileInstallBanner
+          onOpenQRModal={() => openInstallModal("direct")}
+        />
       )}
       <VoiceModeModal
         isOpen={isVoiceModeOpen}

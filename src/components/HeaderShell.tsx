@@ -1,4 +1,4 @@
-import { Menu, Moon, Sun } from "lucide-react";
+import { Menu, Moon, Share2, Sun } from "lucide-react";
 import type { AppScreen } from "../types";
 import { PWAInstallButton } from "./AppInstallModal";
 
@@ -8,6 +8,7 @@ interface HeaderShellProps {
   onOpenDrawer: () => void;
   onNewChat: () => void;
   onOpenQRModal: () => void;
+  onOpenShareModal: () => void;
   theme: "light" | "dark";
   onToggleTheme: () => void;
 }
@@ -26,6 +27,7 @@ export function HeaderShell({
   onOpenDrawer,
   onNewChat,
   onOpenQRModal,
+  onOpenShareModal,
   theme,
   onToggleTheme,
 }: HeaderShellProps) {
@@ -96,6 +98,16 @@ export function HeaderShell({
             ) : (
               <Moon className="w-4 h-4 text-umber" strokeWidth={1.85} />
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenShareModal}
+            aria-label="Compartir aplicación por WhatsApp o Instagram"
+            title="Compartir app"
+            className="hidden sm:flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-limestone bg-ivory hover:bg-parchment text-ink transition-colors duration-150 shrink-0"
+          >
+            <Share2 className="w-4 h-4 text-gold-deep" strokeWidth={1.85} />
           </button>
 
           <PWAInstallButton onOpenQRModal={onOpenQRModal} />

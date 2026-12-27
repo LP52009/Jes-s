@@ -4,8 +4,10 @@ import {
   Copy,
   Download,
   ExternalLink,
+  MessageCircle,
   QrCode,
   Share,
+  Share2,
   Smartphone,
   WifiOff,
   X,
@@ -31,14 +33,21 @@ export function OfflineIndicator() {
   );
 }
 
-const PUBLIC_APP_URL = "https://jes-s.onrender.com";
+export const PUBLIC_APP_URL = "https://jes-s.onrender.com";
 
-function getInstallContext() {
+export type InstallModalTab = "direct" | "share" | "qr";
+
+export function getInstallContext() {
   if (typeof window === "undefined") {
     return {
       isEmbedded: false,
       isInAppBrowser: false,
+      inAppSource: null as "Instagram" | "WhatsApp" | "otra app" | null,
+      isAndroid: false,
+      isIOS: false,
       installUrl: PUBLIC_APP_URL,
+      shareInstallUrl: `${PUBLIC_APP_URL}/?instalar=1`,
+      chromeIntentUrl: `intent://jes-s.onrender.com/?instalar=1#Intent;scheme=https;package=com.android.chrome;end`,
     };
   }
   const host = window.location.hostname || "";
@@ -54,15 +63,215 @@ function getInstallContext() {
     isEmbedded = true;
   }
   const ua = window.navigator.userAgent || "";
-  const isInAppBrowser =
-    /Instagram|FBAN|FBAV|WhatsApp|Line\/|TikTok|Snapchat|WebView|; wv\)/i.test(
-      ua
-    );
+  const isInstagram = /Instagram/i.test(ua);
+  const isWhatsApp = /WhatsApp/i.test(ua);
+  const isOtherInApp =
+    /FBAN|FBAV|Line\/|TikTok|Snapchat|WebView|; wv\)/i.test(ua);
+  const isInAppBrowser = isInstagram || isWhatsApp || isOtherInApp;
+  const inAppSource: "Instagram" | "WhatsApp" | "otra app" | null = isInstagram
+    ? "Instagram"
+    : isWhatsApp
+    ? "WhatsApp"
+    : isOtherInApp
+    ? "otra app"
+    : null;
+  const isAndroid = /Android/i.test(ua);
+  const isIOS =
+    /iPad|iPhone|iPod/i.test(ua) ||
+    (window.navigator.platform === "MacIntel" &&
+      window.navigator.maxTouchPoints > 1);
+
   const installUrl = isPreviewHost
     ? PUBLIC_APP_URL
     : window.location.origin || PUBLIC_APP_URL;
+  const cleanHost = installUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  const shareInstallUrl = `${installUrl}/?instalar=1`;
+  const chromeIntentUrl = `intent://${cleanHost}/?instalar=1#Intent;scheme=https;package=com.android.chrome;end`;
 
-  return { isEmbedded, isInAppBrowser, installUrl };
+  return {
+    isEmbedded,
+    isInAppBrowser,
+    inAppSource,
+    isAndroid,
+    isIOS,
+    installUrl,
+    shareInstallUrl,
+    chromeIntentUrl,
+  };
+}
+
+function buildShareText(url: string): string {
+  return `Descarga FactosdeJesús en tu celular (Biblia con más de 160 versiones, devocional diario y chat bíblico): ${url}`;
+}
+
+export function buildWhatsAppUrl(url: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(buildShareText(url))}`;
+}
+
+function ShareActionsPanel() {
+  const { shareInstallUrl, installUrl } = getInstallContext();
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [copiedType, setCopiedType] = useState<"link" | "msg" | null>(null);
+
+  const flashStatus = (msg: string) => {
+    setStatusMsg(msg);
+    window.setTimeout(() => {
+      setStatusMsg((prev) => (prev === msg ? null : prev));
+    }, 3000);
+  };
+
+  const handleNativeShare = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: "FactosdeJesús",
+          text: "Descarga FactosdeJesús en tu celular: Biblia, devocional diario y chat bíblico.",
+          url: shareInstallUrl,
+        });
+        flashStatus("¡Listo para compartir en tus apps!");
+        return;
+      }
+      await navigator.clipboard.writeText(shareInstallUrl);
+      setCopiedType("link");
+      flashStatus("Enlace copiado. Pégalo en tu historia, bio o DM de Instagram.");
+      window.setTimeout(() => setCopiedType(null), 2000);
+    } catch {
+      // Share cancelled by user
+    }
+  };
+
+  const handleCopy = async (kind: "link" | "msg") => {
+    try {
+      const value =
+        kind === "msg" ? buildShareText(shareInstallUrl) : shareInstallUrl;
+      await navigator.clipboard.writeText(value);
+      setCopiedType(kind);
+      flashStatus(
+        kind === "msg"
+          ? "Mensaje y enlace copiados. Pégalo en Instagram o WhatsApp."
+          : "Enlace copiado. Pégalo en Instagram, WhatsApp o tu bio."
+      );
+      window.setTimeout(() => setCopiedType(null), 2000);
+    } catch {
+      flashStatus("No se pudo copiar automáticamente. Usa el enlace de abajo.");
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3.5">
+        <span className="w-12 h-12 rounded-2xl bg-gold-soft border border-gold-line text-gold-deep flex items-center justify-center shrink-0">
+          <Share2 className="w-5 h-5" />
+        </span>
+        <div className="min-w-0">
+          <p className="font-serif text-xl sm:text-2xl font-semibold text-ink leading-tight">
+            Compartir FactosdeJesús
+          </p>
+          <p className="text-xs text-stone mt-0.5">
+            El enlace abre directo la pantalla de instalación en el celular
+          </p>
+        </div>
+      </div>
+
+      {/* Primary WhatsApp & Instagram / System Share buttons */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <a
+          href={buildWhatsAppUrl(shareInstallUrl)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="min-h-[48px] px-4 py-3 rounded-xl bg-[#25D366] hover:bg-[#1fb959] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
+        >
+          <MessageCircle className="w-4 h-4 shrink-0" strokeWidth={2.2} />
+          <span>Enviar por WhatsApp</span>
+        </a>
+
+        <button
+          type="button"
+          onClick={() => void handleNativeShare()}
+          className="min-h-[48px] px-4 py-3 rounded-xl bg-gold text-accent-ink hover:opacity-90 text-sm font-semibold flex items-center justify-center gap-2 transition-opacity"
+        >
+          <Share2 className="w-4 h-4 shrink-0" strokeWidth={2.2} />
+          <span>Instagram / Más apps</span>
+        </button>
+      </div>
+
+      {/* Helpful tip for Instagram Bio / Stories */}
+      <div className="rounded-xl bg-alabaster border border-hairline p-4 text-xs sm:text-[13px] text-umber space-y-2 leading-relaxed">
+        <p className="font-semibold text-ink">
+          ¿Cómo compartirla en Instagram?
+        </p>
+        <p>
+          Copia el enlace de abajo y pégalo en el sticker de{" "}
+          <strong className="text-ink">Enlace</strong> de tu Historia, en tu{" "}
+          <strong className="text-ink">Biografía</strong> o por{" "}
+          <strong className="text-ink">DM</strong>. Quien lo abra verá al tiro
+          el botón para abrir en Chrome/Safari e instalar la app.
+        </p>
+      </div>
+
+      {/* Copy link / copy full message */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            readOnly
+            value={shareInstallUrl}
+            aria-label="Enlace directo de instalación"
+            className="flex-1 min-w-0 min-h-[42px] px-3 py-1.5 rounded-xl bg-alabaster border border-limestone text-xs text-ink"
+          />
+          <button
+            type="button"
+            onClick={() => void handleCopy("link")}
+            className="min-h-[42px] px-3.5 py-2 rounded-xl border border-gold-line bg-gold-soft/75 hover:bg-gold-soft text-xs font-semibold text-gold-deep flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+          >
+            {copiedType === "link" ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                <span>Copiado</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copiar</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleCopy("msg")}
+          className="w-full min-h-[40px] px-3.5 py-2 rounded-xl border border-limestone bg-alabaster hover:border-gold-line text-xs font-medium text-ink flex items-center justify-center gap-1.5 transition-colors"
+        >
+          {copiedType === "msg" ? (
+            <>
+              <Check className="w-3.5 h-3.5 text-gold-deep" />
+              <span>Mensaje completo copiado</span>
+            </>
+          ) : (
+            <>
+              <Copy className="w-3.5 h-3.5 text-gold-deep" />
+              <span>Copiar mensaje listo para pegar</span>
+            </>
+          )}
+        </button>
+
+        {statusMsg && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="text-xs font-medium text-gold-deep text-center pt-0.5"
+          >
+            {statusMsg}
+          </p>
+        )}
+
+        <p className="text-[11px] text-stone text-center">
+          Enlace público: {installUrl.replace(/^https?:\/\//, "")}
+        </p>
+      </div>
+    </div>
+  );
 }
 
 interface DirectInstallGuideProps {
@@ -75,7 +284,15 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
   const [shared, setShared] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const { isEmbedded, isInAppBrowser, installUrl } = getInstallContext();
+  const {
+    isEmbedded,
+    isInAppBrowser,
+    inAppSource,
+    isAndroid,
+    installUrl,
+    shareInstallUrl,
+    chromeIntentUrl,
+  } = getInstallContext();
 
   const handleShare = async () => {
     try {
@@ -83,13 +300,13 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
         await navigator.share({
           title: "FactosdeJesús",
           text: "Abre e instala FactosdeJesús en tu celular",
-          url: installUrl,
+          url: shareInstallUrl,
         });
         setShared(true);
         window.setTimeout(() => setShared(false), 1800);
         return;
       }
-      await navigator.clipboard.writeText(installUrl);
+      await navigator.clipboard.writeText(shareInstallUrl);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -110,7 +327,7 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
             FactosdeJesús
           </p>
           <p className="text-xs text-stone mt-0.5">
-            Se instala desde tu navegador (no descarga un archivo APK)
+            Se instala desde tu navegador (sin archivo APK)
           </p>
         </div>
       </div>
@@ -137,15 +354,14 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
       ) : isEmbedded ? (
         <div className="rounded-xl bg-gold-soft/70 border border-gold-line p-4 text-xs sm:text-[13px] text-umber space-y-3">
           <p className="font-semibold text-ink">
-            Estás en la vista previa — ábrela en el navegador para instalarla
+            Estás en la vista previa — ábrela afuera para instalarla
           </p>
           <p className="leading-relaxed">
-            Los navegadores bloquean la instalación cuando la página está dentro
-            de una vista previa. Ábrela afuera y te aparecerá la opción de
-            instalar al tiro:
+            Los navegadores bloquean la instalación dentro de una vista previa.
+            Ábrela en el navegador y te aparecerá el botón para instalar al tiro:
           </p>
           <a
-            href={installUrl}
+            href={shareInstallUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gold text-accent-ink hover:opacity-90 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-opacity"
@@ -155,16 +371,47 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
           </a>
         </div>
       ) : isInAppBrowser ? (
-        <div className="rounded-xl bg-gold-soft/70 border border-gold-line p-4 text-xs sm:text-[13px] text-umber space-y-2.5">
+        <div className="rounded-xl bg-gold-soft/75 border border-gold-line p-4 text-xs sm:text-[13px] text-umber space-y-3">
           <p className="font-semibold text-ink">
-            Ábrela en Chrome o Safari para instalarla
+            Estás abriendo la app desde {inAppSource || "una red social"}
           </p>
-          <p className="leading-relaxed">
-            Los navegadores internos (como WhatsApp o Instagram) no permiten
-            instalar apps. Toca el menú <strong className="text-ink">⋮</strong> o{" "}
-            <strong className="text-ink">Compartir</strong> y elige{" "}
-            <strong className="text-ink">Abrir en Chrome / Safari</strong>.
-          </p>
+
+          {isAndroid ? (
+            <>
+              <p className="leading-relaxed">
+                Toca el botón de abajo para abrirla directo en{" "}
+                <strong className="text-ink">Chrome</strong> e instalarla en un
+                toque (sin archivos APK ni errores):
+              </p>
+              <a
+                href={chromeIntentUrl}
+                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-gold text-accent-ink hover:opacity-90 text-sm font-semibold flex items-center justify-center gap-2 transition-opacity"
+              >
+                <ExternalLink className="w-4 h-4 shrink-0" />
+                <span>Abrir e instalar en Chrome</span>
+              </a>
+              <p className="text-[11px] text-stone leading-relaxed">
+                Si no abre automático, toca los 3 puntos{" "}
+                <strong className="text-ink">⋮</strong> arriba a la derecha →{" "}
+                <strong className="text-ink">Abrir en Chrome</strong>.
+              </p>
+            </>
+          ) : (
+            <ol className="list-decimal list-inside space-y-1.5 leading-relaxed">
+              <li>
+                Toca el menú <strong className="text-ink">⋯</strong> o{" "}
+                <strong className="text-ink">Compartir</strong> de{" "}
+                {inAppSource || "la app"}.
+              </li>
+              <li>
+                Elige <strong className="text-ink">Abrir en Safari</strong>.
+              </li>
+              <li>
+                En Safari toca{" "}
+                <strong className="text-ink">Compartir → Agregar a inicio</strong>.
+              </li>
+            </ol>
+          )}
         </div>
       ) : (
         <div className="rounded-xl bg-alabaster border border-hairline p-4 text-xs sm:text-[13px] text-umber space-y-2.5">
@@ -208,8 +455,7 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
                 </li>
               </ol>
               <p className="text-[11px] text-stone pt-1">
-                (Si no aparece en Chrome, asegúrate de no estar en modo incógnito
-                ni dentro de WhatsApp/Instagram.)
+                (Si no aparece, revisa que no estés en modo incógnito.)
               </p>
             </>
           ) : (
@@ -228,44 +474,41 @@ function DirectInstallGuide({ compact = false }: DirectInstallGuideProps) {
         </div>
       )}
 
-      {!isInstalled && (
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void handleShare()}
-            className="flex-1 min-h-[42px] px-4 py-2 rounded-xl border border-limestone bg-alabaster hover:border-gold-line text-xs font-semibold text-ink flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
-          >
-            {shared ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-gold-deep" />
-                <span>Compartido</span>
-              </>
-            ) : copied ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-gold-deep" />
-                <span>Enlace copiado</span>
-              </>
-            ) : (
-              <>
-                <Share className="w-3.5 h-3.5 text-gold-deep" />
-                <span>Copiar / compartir enlace</span>
-              </>
-            )}
-          </button>
+      {/* Quick share row for WhatsApp & Instagram */}
+      <div className="flex flex-wrap items-center gap-2">
+        <a
+          href={buildWhatsAppUrl(shareInstallUrl)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1fb959] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+        >
+          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+          <span>WhatsApp</span>
+        </a>
 
-          {!isEmbedded && (
-            <a
-              href={installUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-limestone bg-alabaster hover:border-gold-line text-xs font-medium text-umber hover:text-ink flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span>Abrir afuera</span>
-            </a>
+        <button
+          type="button"
+          onClick={() => void handleShare()}
+          className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl border border-limestone bg-alabaster hover:border-gold-line text-xs font-semibold text-ink flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+        >
+          {shared ? (
+            <>
+              <Check className="w-3.5 h-3.5 text-gold-deep" />
+              <span>Compartido</span>
+            </>
+          ) : copied ? (
+            <>
+              <Check className="w-3.5 h-3.5 text-gold-deep" />
+              <span>Copiado</span>
+            </>
+          ) : (
+            <>
+              <Share2 className="w-3.5 h-3.5 text-gold-deep" />
+              <span>Instagram / Compartir</span>
+            </>
           )}
-        </div>
-      )}
+        </button>
+      </div>
     </div>
   );
 }
@@ -277,15 +520,15 @@ interface AppQRPanelProps {
 
 export function AppQRPanel({ compact = false, mode = "both" }: AppQRPanelProps) {
   const { isInstallable, isInstalled, install } = usePWAInstall();
-  const [appUrl, setAppUrl] = useState(PUBLIC_APP_URL);
+  const [appUrl, setAppUrl] = useState(`${PUBLIC_APP_URL}/?instalar=1`);
   const [copied, setCopied] = useState(false);
   const qrWrapperRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setAppUrl(getInstallContext().installUrl);
+    setAppUrl(getInstallContext().shareInstallUrl);
   }, []);
 
-  const normalizedUrl = appUrl.trim() || PUBLIC_APP_URL;
+  const normalizedUrl = appUrl.trim() || `${PUBLIC_APP_URL}/?instalar=1`;
 
   const handleCopyUrl = async () => {
     try {
@@ -380,8 +623,8 @@ export function AppQRPanel({ compact = false, mode = "both" }: AppQRPanelProps) 
               Escanea desde otro celular
             </h3>
             <p className="text-xs sm:text-sm text-umber mt-1 leading-relaxed">
-              Si estás viendo la app en el computador, escanea este QR con la
-              cámara del teléfono para abrirla e instalarla al instante.
+              Si estás viendo la app en el computador o quieres publicarla en
+              una historia de Instagram, usa este QR.
             </p>
           </div>
 
@@ -430,17 +673,22 @@ export function AppQRPanel({ compact = false, mode = "both" }: AppQRPanelProps) 
 
 interface AppInstallModalProps {
   isOpen: boolean;
+  initialTab?: InstallModalTab;
   onClose: () => void;
 }
 
-export function AppInstallModal({ isOpen, onClose }: AppInstallModalProps) {
-  const [tab, setTab] = useState<"direct" | "qr">("direct");
+export function AppInstallModal({
+  isOpen,
+  initialTab = "direct",
+  onClose,
+}: AppInstallModalProps) {
+  const [tab, setTab] = useState<InstallModalTab>(initialTab);
 
   useEffect(() => {
     if (isOpen) {
-      setTab("direct");
+      setTab(initialTab);
     }
-  }, [isOpen]);
+  }, [isOpen, initialTab]);
 
   if (!isOpen) return null;
 
@@ -448,21 +696,27 @@ export function AppInstallModal({ isOpen, onClose }: AppInstallModalProps) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Descargar e instalar FactosdeJesús"
+      aria-label="Descargar y compartir FactosdeJesús"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]"
     >
       <div className="w-full max-w-xl rounded-2xl bg-ivory border border-limestone p-6 shadow-xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-4 pb-4 mb-4 border-b border-hairline">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-gold-soft border border-gold-line text-gold-deep flex items-center justify-center shrink-0">
-              <Download className="w-4 h-4" />
+              {tab === "share" ? (
+                <Share2 className="w-4 h-4" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
             </span>
             <div>
               <h2 className="font-serif text-2xl font-semibold text-ink leading-tight">
-                Descargar FactosdeJesús
+                {tab === "share"
+                  ? "Compartir app"
+                  : "Descargar FactosdeJesús"}
               </h2>
               <p className="text-xs text-stone">
-                Instálala directo sin QR o escanea el código QR
+                Directo, por WhatsApp, Instagram o código QR
               </p>
             </div>
           </div>
@@ -476,25 +730,40 @@ export function AppInstallModal({ isOpen, onClose }: AppInstallModalProps) {
           </button>
         </div>
 
-        {/* Clean switch between Direct Install (no QR) and QR Code */}
+        {/* Clean switch between Direct Install, Share (WhatsApp/Instagram), and QR Code */}
         <div
           role="tablist"
-          aria-label="Elegir método de instalación"
-          className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-parchment border border-limestone mb-5"
+          aria-label="Elegir método"
+          className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-parchment border border-limestone mb-5"
         >
           <button
             type="button"
             role="tab"
             aria-selected={tab === "direct"}
             onClick={() => setTab("direct")}
-            className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-h-[38px] px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
               tab === "direct"
                 ? "bg-ivory text-ink shadow-xs"
                 : "text-umber hover:text-ink"
             }`}
           >
-            <Smartphone className="w-3.5 h-3.5" />
-            <span>Sin QR (directo)</span>
+            <Smartphone className="w-3.5 h-3.5 shrink-0" />
+            <span>Instalar</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "share"}
+            onClick={() => setTab("share")}
+            className={`min-h-[38px] px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+              tab === "share"
+                ? "bg-ivory text-ink shadow-xs"
+                : "text-umber hover:text-ink"
+            }`}
+          >
+            <Share2 className="w-3.5 h-3.5 shrink-0" />
+            <span>Compartir</span>
           </button>
 
           <button
@@ -502,19 +771,21 @@ export function AppInstallModal({ isOpen, onClose }: AppInstallModalProps) {
             role="tab"
             aria-selected={tab === "qr"}
             onClick={() => setTab("qr")}
-            className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-h-[38px] px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
               tab === "qr"
                 ? "bg-ivory text-ink shadow-xs"
                 : "text-umber hover:text-ink"
             }`}
           >
-            <QrCode className="w-3.5 h-3.5" />
-            <span>Con código QR</span>
+            <QrCode className="w-3.5 h-3.5 shrink-0" />
+            <span>Código QR</span>
           </button>
         </div>
 
         {tab === "direct" ? (
           <DirectInstallGuide compact />
+        ) : tab === "share" ? (
+          <ShareActionsPanel />
         ) : (
           <AppQRPanel compact mode="qr" />
         )}
@@ -583,6 +854,8 @@ export function MobileInstallBanner({
     }
   });
 
+  const { isInAppBrowser, inAppSource } = getInstallContext();
+
   if (isInstalled || dismissed || (!isInstallable && !isMobile)) {
     return null;
   }
@@ -622,6 +895,8 @@ export function MobileInstallBanner({
         <p className="text-[11px] text-stone truncate">
           {isInstallable
             ? "Descárgala directo sin QR"
+            : isInAppBrowser
+            ? `Ábrela desde ${inAppSource || "aquí"} para instalar`
             : isIOS
             ? "Instálala en iPhone sin QR"
             : "Instálala en tu celular sin QR"}

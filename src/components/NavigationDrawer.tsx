@@ -7,6 +7,7 @@ import {
   MessageSquareText,
   Moon,
   QrCode,
+  Share2,
   Sun,
   User,
   X,
@@ -21,6 +22,7 @@ interface NavigationDrawerProps {
   translation: BibleTranslation;
   profile: UserProfile;
   onOpenQRModal: () => void;
+  onOpenShareModal: () => void;
   theme: "light" | "dark";
   onToggleTheme: () => void;
 }
@@ -79,6 +81,7 @@ export function NavigationDrawer({
   translation,
   profile,
   onOpenQRModal,
+  onOpenShareModal,
   theme,
   onToggleTheme,
 }: NavigationDrawerProps) {
@@ -236,6 +239,28 @@ export function NavigationDrawer({
               <span className="text-xs font-medium text-gold-deep whitespace-nowrap shrink-0">
                 Cambiar
               </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenShareModal();
+              }}
+              className="w-full px-3.5 py-3 rounded-xl bg-ivory border border-limestone hover:border-gold-line flex items-center justify-between gap-3 text-left transition-colors"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Share2 className="w-4 h-4 text-gold-deep shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">
+                    Compartir App
+                  </p>
+                  <p className="text-xs text-umber truncate">
+                    Enviar por WhatsApp o Instagram
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gold-deep shrink-0" />
             </button>
 
             <button
